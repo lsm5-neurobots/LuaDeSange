@@ -494,7 +494,7 @@ const GRIT=(function(){
     parts.push({draw:(c,u)=>drawArm(c,u,M,sk,P,true)});
     if(P.megaUp) parts.push({draw:(c,u)=>drawMega(c,u,M,sk,P,f)});
     if(P.ring) parts.push({noShade:true, noRim:true, smear:true, draw:(c,u)=>drawRings(c,u,M,sk,P)});
-    const cv=compose({FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]}); if(step>=4) heavyOutline(cv);
+    const cv=compose({view:P,FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]}); if(step>=4) heavyOutline(cv);
     const sc=q=>({x:q.x*K,y:q.y*K}); cv._mouth=sc(lerp(sk.H(12,-7),sk.J(12,0),0.5)); cv._eye=sc(sk.H(8.4,-14.4)); cv._hand=sc(sk.wrF); cv._head=sc(sk.H(2,-14)); cv._throat=sc(sk.H(5,0));
     cache.set(key,cv); if(cache.size>900) cache.delete(cache.keys().next().value);
     return cv;

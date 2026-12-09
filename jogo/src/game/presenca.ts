@@ -4,6 +4,7 @@
 import type { MapDef } from '../data/maps';
 import { RARIDADE, ZOMBIES, raridadeDe, type ZombieId } from '../data/zombies';
 import { rng as defaultRng, type Rng } from '../core/rng';
+import { DEBUG } from '../core/debug';
 
 export interface Presenca { ondas: Record<string, ZombieId[][]>; presentes: ZombieId[]; ausentes: ZombieId[] }
 
@@ -33,4 +34,4 @@ export function rolarPresenca(map: MapDef, rand: Rng = defaultRng, todos = false
 }
 
 /** Debug: `?todos` desliga o sorteio (todos os tipos vêm). */
-export const semSorteio = (): boolean => typeof location !== 'undefined' && /[?&]todos\b/.test(location.search);
+export const semSorteio = (): boolean => DEBUG && typeof location !== 'undefined' && /[?&]todos\b/.test(location.search);

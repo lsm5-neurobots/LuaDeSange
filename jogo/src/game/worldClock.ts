@@ -1,17 +1,19 @@
-// Relógio do mundo (UTC, sem backend por enquanto): hora do mundo, fase do dia, clima e Lua de Sangue.
-// Todos os jogadores veem o mesmo céu porque tudo sai do relógio do "servidor" (Date.now() + offset).
-// Funções puras recebem `ms` (epoch UTC); só serverNow/setClockOffset/initDebugClock mexem em estado.
+// Relógio do mundo (relógio LOCAL do aparelho): hora do mundo, fase do dia, clima e Lua de Sangue.
+// Só serve pro VISUAL/AMBIENTE da expedição (céu, luz, clima) e pra marcar a noite de Lua de Sangue, que é apenas
+// um modificador do mapa (mais enluarados/plenilunares, mais XP e loot). Nada é atacado e não há relógio de servidor.
+// Funções puras recebem `ms` (epoch); só agora/setClockOffset/initDebugClock mexem em estado (offset de debug).
 //
 // Regras (mecanicas2.html, aba Mundo e tempo):
-//  - DN-01  1 dia do mundo = 24 min reais (1 h do mundo = 1 min real), alinhado ao epoch UTC. Como 12 h reais
-//           são exatamente 30 dias do mundo, a Lua de Sangue sempre nasce à meia-noite do mundo.
-//  - LUA-01 Lua de Sangue: janela de 30 min a cada 12 h reais (00:00–00:30 e 12:00–12:30 UTC).
-//           (antes: a cada 8 h; o teto do loop offline continua 8 h.)
+//  - DN-01  1 dia do mundo = 24 min reais (1 h do mundo = 1 min real), alinhado ao epoch: cada expedição pega uma
+//           hora/fase do dia diferente (céu e luz andam durante a corrida).
+//  - LUA-01 Lua de Sangue: expedição INICIADA entre 18:00 e 23:59 na hora LOCAL do jogador (Date do navegador + offset
+//           de debug) é noite de Lua de Sangue do começo ao fim (céu 'lua' fixo, não troca no meio). Fora disso, dia
+//           e clima normais. Formas/fúria/recompensa: data/balance.ts (FORMA_CHANCE, FURIA_HP, LUA_*_MUL).
 //  - CLM-04 Clima determinístico por bloco de 6 min reais e por mapa (pesos por mapa e por fase do dia).
 
 export const HORA_MS = 3600_000;
-export const LUA_CICLO_MS = 12 * HORA_MS;
-export const LUA_DURACAO_MS = 30 * 60_000;
+/** Hora local (inclusiva) em que a Lua de Sangue nasce; ela vai até a meia-noite local. */
+export const LUA_HORA_INICIO = 18;
 /** Duração de 1 dia do mundo em ms reais (DN-01: 24 min). */
 export const DIA_MUNDO_MS = 24 * 60_000;
 /** Bloco de clima em ms reais (CLM-04): o tempo pode mudar a cada bloco. */
@@ -19,55 +21,69 @@ export const CLIMA_BLOCO_MS = 6 * 60_000;
 
 export interface Janela { inicio: number; fim: number }
 
-// ---------------- relógio do servidor ----------------
+// ---------------- relógio local (+ offset de debug) ----------------
 let offsetMs = 0;
-/** Diferença servidor − aparelho. Quando houver backend, setClockOffset(serverTime − Date.now()). */
+/** Desloca o relógio do jogo (debug/E2E: `?relogio`, `?hora`, `?horalocal`, `?lua`). */
 export function setClockOffset(ms: number): void { offsetMs = Number.isFinite(ms) ? ms : 0; }
 export function getClockOffset(): number { return offsetMs; }
+/** Agora no relógio do jogo: Date.now() do aparelho + offset de debug. */
+export function agora(): number { return Date.now() + offsetMs; }
+/** @deprecated nome antigo de `agora()` (não existe mais servidor). */
+export const serverNow = agora;
 
-/** Relógio publicado em `world/clock` (janela de 8 h). Ausente no jogo local: a fórmula de sempre vale. */
-export interface RelogioPublico { agora: number; janela: number; inicio: number; fim: number }
-let publico: RelogioPublico | null = null;
-export function setRelogioPublico(r: RelogioPublico | null): void {
-  publico = r;
-  if (r && Number.isFinite(r.agora)) setClockOffset(r.agora - Date.now());
-}
-export function relogioPublico(): RelogioPublico | null { return publico; }
+// ---------------- Lua de Sangue (18:00–23:59 hora local) ----------------
+/** 18:00 local do dia (local) de `ms`. Usa Date local, então respeita fuso e horário de verão. */
+function inicioLuaDoDia(ms: number): number { const d = new Date(ms); d.setHours(LUA_HORA_INICIO, 0, 0, 0); return d.getTime(); }
+/** Meia-noite local que fecha o dia (local) de `ms`. */
+function meiaNoiteSeguinte(ms: number): number { const d = new Date(ms); d.setHours(24, 0, 0, 0); return d.getTime(); }
 
-/** Contagem da janela de 8 h, se o servidor publicou `world/clock`. Sem isso, devolve null e o jogo usa a fórmula local. */
-export function textoContagemLua(now: number, luaAtacada?: number): string | null {
-  const p = publico;
-  if (!p) return null;
-  if (luaAtacada != null && luaAtacada < p.inicio) return '<b>LUA DE SANGUE</b>';
-  return `Lua de Sangue em <b>${fmtCountdown(Math.max(0, p.fim - now))}</b>`;
-}
-/** Agora no relógio do servidor (por enquanto UTC do aparelho + offset). */
-export function serverNow(): number { return Date.now() + offsetMs; }
-
-// ---------------- Lua de Sangue ----------------
-/** Está em janela de Lua de Sangue nesse instante? */
-export function bloodMoonAt(ms: number): boolean {
-  const r = ((ms % LUA_CICLO_MS) + LUA_CICLO_MS) % LUA_CICLO_MS;
-  return r < LUA_DURACAO_MS;
+/** Expedição iniciada nesse instante é noite de Lua de Sangue? (18:00 ≤ hora local < 24:00) */
+export function luaDeSangueEm(ms: number): boolean {
+  return new Date(ms).getHours() >= LUA_HORA_INICIO;
 }
 
-/** Janela atual (se estiver dentro de uma) ou a próxima. */
-export function nextBloodMoon(ms: number): Janela {
-  const ini = Math.floor(ms / LUA_CICLO_MS) * LUA_CICLO_MS;
-  if (ms < ini + LUA_DURACAO_MS) return { inicio: ini, fim: ini + LUA_DURACAO_MS };
-  return { inicio: ini + LUA_CICLO_MS, fim: ini + LUA_CICLO_MS + LUA_DURACAO_MS };
+/** Janela atual (se `ms` está dentro dela) ou a próxima: hoje 18:00 → meia-noite local. */
+export function proximaLuaDeSangue(ms: number): Janela {
+  return { inicio: inicioLuaDoDia(ms), fim: meiaNoiteSeguinte(ms) };
 }
 
+/** Ms reais até a próxima Lua de Sangue nascer (0 se já está no céu). */
+export function msAteLuaDeSangue(ms: number): number {
+  return luaDeSangueEm(ms) ? 0 : proximaLuaDeSangue(ms).inicio - ms;
+}
+
+/** Estado pronto pra UI (Hub, seleção de mapa, título): ativa agora? quando nasce/acaba e quanto falta. */
+export interface LuaStatus {
+  /** expedição que sair agora é de Lua de Sangue */
+  ativa: boolean;
+  inicio: number;
+  fim: number;
+  /** ativa: quanto falta pra acabar (meia-noite); senão: quanto falta pra nascer (18h) */
+  faltaMs: number;
+  /** texto curto pronto pro selo */
+  texto: string;
+}
+export function luaDeSangueStatus(ms: number = agora()): LuaStatus {
+  const j = proximaLuaDeSangue(ms), ativa = luaDeSangueEm(ms);
+  const faltaMs = ativa ? j.fim - ms : j.inicio - ms;
+  const texto = ativa
+    ? `LUA DE SANGUE ATIVA · mais variações · até 00h (${fmtCountdown(faltaMs)})`
+    : `Lua de Sangue às ${LUA_HORA_INICIO}h · faltam ${fmtCountdown(faltaMs)}`;
+  return { ativa, inicio: j.inicio, fim: j.fim, faltaMs, texto };
+}
+
+// nomes antigos (mesma regra nova; mantidos pra quem já importava)
+/** @deprecated use luaDeSangueEm */
+export const bloodMoonAt = luaDeSangueEm;
+/** @deprecated use proximaLuaDeSangue */
+export const nextBloodMoon = proximaLuaDeSangue;
+/** A expedição que sair agora é de Lua de Sangue? */
+export const nextIsBloodMoon = (_s?: unknown, now: number = agora()): boolean => luaDeSangueEm(now);
+/** @deprecated use msAteLuaDeSangue */
+export const msUntilBloodMoon = (now: number = agora()): number => msAteLuaDeSangue(now);
 /** Janela em andamento nesse instante (ou null). */
 export function currentBloodMoon(ms: number): Janela | null {
-  return bloodMoonAt(ms) ? nextBloodMoon(ms) : null;
-}
-
-/** Janelas que COMEÇAM dentro de [desdeMs, ateMs). */
-export function bloodMoonWindows(desdeMs: number, ateMs: number): Janela[] {
-  const out: Janela[] = [];
-  for (let i = Math.ceil(desdeMs / LUA_CICLO_MS) * LUA_CICLO_MS; i < ateMs; i += LUA_CICLO_MS) out.push({ inicio: i, fim: i + LUA_DURACAO_MS });
-  return out;
+  return luaDeSangueEm(ms) ? proximaLuaDeSangue(ms) : null;
 }
 
 /** "3h12", "12min", "45s" (contagem regressiva do HUD). */
@@ -85,7 +101,7 @@ export function fmtClock(ms: number): string {
 
 // ---------------- hora e fase do dia ----------------
 export type DayPhase = 'madrugada' | 'manha' | 'tarde' | 'anoitecer' | 'noite';
-/** Céu/luz que os mapas e o abrigo sabem desenhar. 'lua' = noite de Lua de Sangue. */
+/** Céu/luz que os mapas e o Hub sabem desenhar. 'lua' = noite de Lua de Sangue. */
 export type SkyMode = 'manha' | 'tarde' | 'anoitecer' | 'noite' | 'lua';
 
 export const PHASE_NOME: Record<DayPhase, string> = { madrugada: 'Madrugada', manha: 'Manhã', tarde: 'Tarde', anoitecer: 'Anoitecer', noite: 'Noite' };
@@ -111,11 +127,14 @@ export function phaseOfHour(h: number): DayPhase {
 }
 export const dayPhase = (ms: number): DayPhase => phaseOfHour(worldHour(ms));
 
-/** Céu a desenhar: a Lua de Sangue manda por cima de tudo (DN-02); madrugada usa o céu da noite. */
-export function skyMode(ms: number): SkyMode {
-  if (bloodMoonAt(ms)) return 'lua';
+/** Céu do ciclo do dia (sem Lua de Sangue): madrugada usa o céu da noite. É o céu de uma expedição normal. */
+export function skyDia(ms: number): Exclude<SkyMode, 'lua'> {
   const p = dayPhase(ms);
   return p === 'madrugada' ? 'noite' : p;
+}
+/** Céu a desenhar fora da expedição (Hub/título): das 18h à meia-noite local, Lua de Sangue (DN-02). */
+export function skyMode(ms: number): SkyMode {
+  return luaDeSangueEm(ms) ? 'lua' : skyDia(ms);
 }
 /** Ms reais até a próxima troca de fase do dia (para pré-aquecer a arte antes). */
 export function msToNextPhase(ms: number): number {
@@ -172,26 +191,36 @@ export const CLIMA_EFEITO: Record<Clima, { alcanceCuspe: number; texto: string }
 };
 
 // ---------------- ambiente pronto pra desenhar ----------------
-export interface Ambiente { ms: number; hora: number; fase: DayPhase; ceu: SkyMode; clima: Clima; lua: Janela | null }
+/** `ceu` aqui é o do ciclo do dia (skyDia); a expedição decide 'lua' pelo cfg.lua (fixo na partida). */
+export interface Ambiente { ms: number; hora: number; fase: DayPhase; ceu: Exclude<SkyMode, 'lua'>; clima: Clima; lua: Janela | null }
 let climaForcado: Clima | null = null;
 /** Debug/E2E: força o clima (null = volta ao sorteio). */
 export function forceWeather(c: Clima | null): void { climaForcado = c; }
 export function ambienteAt(ms: number, mapId: string): Ambiente {
-  return { ms, hora: worldHour(ms), fase: dayPhase(ms), ceu: skyMode(ms), clima: climaForcado ?? weatherAt(ms, mapId), lua: currentBloodMoon(ms) };
+  return { ms, hora: worldHour(ms), fase: dayPhase(ms), ceu: skyDia(ms), clima: climaForcado ?? weatherAt(ms, mapId), lua: currentBloodMoon(ms) };
 }
 
-/** Debug/E2E: `?relogio=<ms|ISO>` fixa o relógio do servidor nesse instante (e segue andando);
- *  `?hora=HH[.f]` pula para essa hora do mundo; `?clima=chuva` força o clima. */
+/** Debug/E2E: `?relogio=<ms|ISO>` fixa o relógio do jogo nesse instante (e segue andando; ISO sem fuso = hora local);
+ *  `?hora=HH[.f]` pula para essa hora do MUNDO; `?horalocal=HH[.f]` põe o relógio local nessa hora de hoje
+ *  (`?lua=1` = 19h, Lua de Sangue; `?lua=0` = 12h); `?clima=chuva` força o clima. */
 export function initDebugClock(search: string): void {
   const q = new URLSearchParams(search);
   const r = q.get('relogio');
   if (r) { const t = /^\d+$/.test(r) ? Number(r) : Date.parse(r); if (Number.isFinite(t)) setClockOffset(t - Date.now()); }
+  let hl = q.get('horalocal');
+  const lu = q.get('lua');
+  if ((hl == null || hl === '') && lu != null && lu !== '') hl = lu === '0' ? '12' : '19';
+  if (hl != null && hl !== '' && Number.isFinite(+hl)) {
+    const now = agora(), d = new Date(now), hh = ((+hl % 24) + 24) % 24;
+    d.setHours(Math.floor(hh), Math.round((hh % 1) * 60), 0, 0);
+    setClockOffset(getClockOffset() + (d.getTime() - now));
+  }
   const h = q.get('hora');
   if (h != null && h !== '' && Number.isFinite(+h)) {
-    const now = serverNow(), dia0 = Math.floor(now / DIA_MUNDO_MS) * DIA_MUNDO_MS;
+    const now = agora(), dia0 = Math.floor(now / DIA_MUNDO_MS) * DIA_MUNDO_MS;
     let t = dia0 + ((+h % 24) / 24) * DIA_MUNDO_MS;
-    if (bloodMoonAt(t) && !r) t += DIA_MUNDO_MS; // fugir da janela da lua se só a hora foi pedida
-    while (bloodMoonAt(t) && !r) t += DIA_MUNDO_MS;
+    // o pulo (< 24 min) não pode atravessar 18:00/00:00 locais e ligar/desligar a Lua de Sangue sem querer
+    if (luaDeSangueEm(t) !== luaDeSangueEm(now)) t += t > now ? -DIA_MUNDO_MS : DIA_MUNDO_MS;
     setClockOffset(getClockOffset() + (t - now));
   }
   const c = q.get('clima');

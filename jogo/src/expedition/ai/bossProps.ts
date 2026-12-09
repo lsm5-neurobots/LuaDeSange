@@ -118,7 +118,7 @@ export function breakCrate(w: World, c: BossProp, loot: boolean): void {
   w.fx('burst', 'KRAK!', c.x, c.y - 26);
   spawnFx(w, 'rockBreak', c.x, c.y - 6);
   for (let i = 0; i < 10; i++) w.sparks.push({ x: c.x, y: c.y - 8, vx: (Math.random() - 0.5) * 130, vy: -30 - Math.random() * 70, t: 0, c: i % 2 ? '#ae8650' : '#e8c286' });
-  if (loot && Math.random() < 0.3) { w.bag.sucata = (w.bag.sucata ?? 0) + 1; dropItem(w, 'sucata', 1, c.x, c.y); }
+  if (loot && Math.random() < 0.3) { w.bag.fichas = (w.bag.fichas ?? 0) + 1; dropItem(w, 'fichas', 1, c.x, c.y); }
 }
 /** Quebra caixotes dentro de um círculo (golpes do próprio chefe). */
 export function smashCrates(w: World, x: number, y: number, r: number): void {

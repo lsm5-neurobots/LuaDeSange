@@ -578,7 +578,7 @@ const MALANDRO=(function(){
     if(P.smear>=0.5) parts.push({noShade:true, smear:true, noRim:true, draw:(c,u)=>drawSmear(c,u,M,sk,P)});
     parts.push({draw:(c,u)=>drawArm(c,u,M,sk,P,true,form)});
     if(P.hloose>=0.5) parts.push({draw:(c,u)=>drawLooseHat(c,u,M,sk,P,form)});
-    const cv=compose({FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]}); if(step>=4) heavyOutline(cv);
+    const cv=compose({view:P,FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]}); if(step>=4) heavyOutline(cv);
     const sc=q=>({x:q.x*K,y:q.y*K}); cv._eye=sc(sk.H(8.6,-9.6)); cv._mouth=sc(sk.H(10,-2)); cv._hand=sc(sk.wrF); cv._head=sc(sk.H(3,-13)); cv._blade=sc(sk.ztip); cv._handB=sc(sk.wrB);
     cache.set(key,cv); if(cache.size>900) cache.delete(cache.keys().next().value);
     return cv;

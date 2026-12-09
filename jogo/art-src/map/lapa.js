@@ -1713,3 +1713,100 @@ function build(){
 const TINT={manha:'rgba(255,206,206,.05)',tarde:'rgba(255,184,96,.08)',anoitecer:'rgba(140,40,110,.16)',noite:'rgba(20,14,64,.14)',lua:'rgba(120,10,26,.4)'}; // tinta sugerida pro cenário (a noite já vem pintada)
 return {TINT,setLight,light:()=>LIGHT,build,mid,midTiles,drawMid,idle:ms=>{ engineIdle=true; return idle(ms); },warm,drawFG,FGI,drawSky,drawLights,AREAS,AID,WINDOWS,LAMPS,BULBS,W,H,BASE,WORLD,OUT,RS,TILE};
 })();
+
+/* =====================================================================
+   GIMMICK 'lapa_bonde' — arena em cima do bonde de Santa Teresa correndo sobre os Arcos (src/expedition/gimmicks/lapa_bonde.ts)
+   LAPA.GIM.frame(kind, fi, opts) · 1 un. = 0,5 px lógico. Peças fixas na tela (o bonde é o chão) e faixas de paisagem que rolam:
+   lapa_deck (piso do bonde, 336×70 lógico) · lapa_lado (encosto dos bancos/painel do lado de lá) · lapa_frente (saia do lado de cá + estribo)
+   lapa_teto (beiral do teto, ladrilhável) · lapa_coluna (balaústre) · lapa_trilho (trilho sobre os Arcos visto nas pontas, ladrilhável)
+   lapa_longe / lapa_perto (paisagem em parallax, ladrilháveis em 800 un.) · lapa_poste (poste da catenária que passa)
+   lapa_fio (fio solto da catenária pendurado na faixa, opts.len em un., 3 quadros) · lapa_choque (choque em quem encosta, 4 quadros)
+   ===================================================================== */
+LAPA.GIM=(function(){
+  const {L,rng,tones}=GIMKIT, OL='#170b1c', TAU=Math.PI*2;
+  const AMA=tones('#f4c21c'), VER=tones('#c8322a'), MAD=tones('#b07a44'), FER=tones('#5a5468'), BRZ=tones('#d8a040'), BRA=tones('#e8e0cc'), PED=tones('#8a8494');
+  const COB='#e08a3a', AZ='#7ad8ff', AZ2='#c8f4ff', LUZ='#ffd27a';
+  const K={
+    lapa_deck(fi){ const W=672,H=112, A=[], R=rng(41);
+      // piso de tábuas do bonde (ladrilhável em x). Faixa andável entre as listras: y lógico 155..199 (borda = queda)
+      A.push(L(MAD[1],P=>P.rect(0,0,W,H)));
+      A.push(L(MAD[2],P=>{ for(let y=12;y<98;y+=11){ P.rect(0,y,W,1.3); const o=(y*37)%96; for(let x=o;x<W;x+=96) P.rect(x,y,1.3,11); } },{ol:false}));
+      A.push(L(MAD[0],P=>{ for(let y=12;y<98;y+=22) P.rect(0,y+1.6,W,1); },{ol:false}));
+      A.push(L(MAD[3],P=>{ P.rect(0,0,W,8); for(let i=0;i<26;i++){ const x=20+R()*(W-40), y=16+R()*76; P.ell(x,y,4+R()*7,1.2); } },{a:.55,ol:false}));
+      A.push(L(MAD[0],P=>{ for(let i=0;i<18;i++){ const x=20+R()*(W-40), y=16+R()*76; P.ell(x,y,3+R()*5,.8); } },{a:.5,ol:false}));
+      // listras de borda (é por ali que se cai do bonde)
+      A.push(L('#ffd21e',P=>{ P.rect(0,8,W,4); P.rect(0,96,W,4); },{ol:false}),L('#1c1424',P=>{ for(let x=0;x<W;x+=12){ P.poly([[x,8],[x+5,8],[x+9,12],[x+4,12]]); P.poly([[x,96],[x+5,96],[x+9,100],[x+4,100]]); } },{ol:false}));
+      // soleira amarela do lado de cá
+      A.push(L(AMA[1],P=>P.rect(0,100,W,12)),L(AMA[0],P=>P.rect(0,100,W,2),{ol:false}),L(AMA[2],P=>P.rect(0,109,W,3),{ol:false}),L(VER[1],P=>P.rect(0,104,W,2),{ol:false}));
+      return {W,H,ax:0,ay:0,ground:false,ol:null,L:A}; },
+    lapa_lado(fi){ const W=672,H=56, A=[];
+      A.push(L(MAD[2],P=>{ for(let x=6;x<W;x+=56) P.rect(x,2,46,24); }));
+      A.push(L(MAD[1],P=>{ for(let x=6;x<W;x+=56){ P.rect(x+2,4,42,5); P.rect(x+2,12,42,5); } },{ol:false}),L(MAD[0],P=>{ for(let x=6;x<W;x+=56){ P.rect(x+2,4,42,1.2); P.rect(x+2,12,42,1.2); } },{ol:false}));
+      A.push(L(FER[2],P=>{ for(let x=6;x<W;x+=56){ P.rect(x-2,0,4,26); P.rect(x+46,0,4,26); } }));
+      A.push(L(AMA[1],P=>P.rect(0,24,W,32)),L(AMA[0],P=>P.rect(0,24,W,3),{ol:false}),L(AMA[2],P=>P.rect(0,48,W,8),{ol:false}),L(VER[1],P=>P.rect(0,34,W,4),{ol:false}),L(VER[0],P=>P.rect(0,34,W,1),{ol:false}));
+      A.push(L(BRA[1],P=>{ for(let x=84;x<W;x+=168) P.ell(x,41,9,5); },{ol:false}),L(VER[2],P=>{ for(let x=84;x<W;x+=168){ P.rect(x-5,39,3,4); P.rect(x+1,39,3,4); } },{ol:false}));
+      return {W,H,ax:0,ay:0,ground:false,ol:OL,L:A}; },
+    lapa_frente(fi){ const W=672,H=40, A=[], b=fi%2;
+      A.push(L(FER[3],P=>{ for(let x=80;x<W;x+=336){ P.circle(x,36+b*.5,12); P.circle(x+60,36+b*.5,12); } }),L(FER[1],P=>{ for(let x=80;x<W;x+=336){ P.circle(x,36,6); P.circle(x+60,36,6); } },{ol:false}));
+      A.push(L(AMA[1],P=>P.rect(0,0,W,20)),L(AMA[0],P=>P.rect(0,0,W,2.5),{ol:false}),L(AMA[2],P=>P.rect(0,15,W,5),{ol:false}),L(VER[1],P=>P.rect(0,7,W,3),{ol:false}));
+      A.push(L(MAD[1],P=>P.rect(10,22,W-20,7)),L(MAD[0],P=>P.rect(10,22,W-20,1.5),{ol:false}),L(FER[2],P=>{ for(let x=40;x<W;x+=120) P.rect(x,20,4,10); }));
+      return {W,H,ax:0,ay:0,ground:false,ol:OL,L:A}; },
+    lapa_teto(fi){ const W=200,H=30, A=[];
+      A.push(L(VER[3],P=>P.rect(0,0,W,16)),L(VER[2],P=>{ for(let x=0;x<W;x+=25) P.rect(x,2,22,10); },{ol:false}));
+      A.push(L(AMA[1],P=>{ P.rect(0,14,W,8); for(let x=5;x<W;x+=10) P.circle(x,22,5); }),L(AMA[0],P=>P.rect(0,14,W,1.6),{ol:false}),L(AMA[2],P=>{ for(let x=5;x<W;x+=10) P.circle(x,24,2.4); },{ol:false}));
+      return {W,H,ax:0,ay:0,ground:false,ol:OL,L:A}; },
+    lapa_coluna(fi){ const W=14,H=232;
+      return {W,H,ax:7,ay:0,ground:false,ol:OL,L:[L(AMA[1],P=>P.rect(4,0,6,H-4)),L(AMA[2],P=>P.rect(8,0,2,H-4),{ol:false}),L(AMA[0],P=>P.rect(4,0,1.5,H-4),{ol:false}),
+        L(BRZ[1],P=>{ P.rect(2,H-8,10,8); P.rect(3,60,8,4); P.rect(3,150,8,4); }),L(BRZ[0],P=>{ P.rect(3,H-8,3,2); },{ol:false})]}; },
+    lapa_trilho(fi){ const W=100,H=150, A=[], R=rng(77);
+      A.push(L(PED[2],P=>P.rect(0,0,W,H)),L(PED[1],P=>{ for(let i=0;i<60;i++) P.circle(R()*W,R()*H,1+R()*1.6); },{ol:false}),L(PED[3],P=>{ for(let i=0;i<30;i++) P.circle(R()*W,R()*H,1); },{ol:false}));
+      A.push(L(MAD[2],P=>{ for(let x=4;x<W;x+=20){ P.rect(x,30,9,40); P.rect(x,84,9,40); } }),L(MAD[1],P=>{ for(let x=4;x<W;x+=20){ P.rect(x+1,31,4,38); P.rect(x+1,85,4,38); } },{ol:false}));
+      A.push(L(FER[1],P=>{ P.rect(0,42,W,4); P.rect(0,58,W,4); P.rect(0,96,W,4); P.rect(0,112,W,4); }),L(BRA[0],P=>{ P.rect(0,42,W,1); P.rect(0,58,W,1); P.rect(0,96,W,1); P.rect(0,112,W,1); },{ol:false}));
+      A.push(L(BRA[1],P=>P.rect(0,0,W,10)),L(BRA[2],P=>{ P.rect(0,8,W,2); for(let x=0;x<W;x+=25) P.rect(x,0,2,8); },{ol:false}),L(BRA[1],P=>P.rect(0,140,W,10)),L(BRA[0],P=>P.rect(0,140,W,2),{ol:false}));
+      return {W,H,ax:0,ay:0,ground:false,ol:OL,L:A}; },
+    lapa_longe(fi){ const W=800,H=130, A=[], R=rng(91);
+      const hill=x=>78-18*Math.sin(x/W*TAU*2+.7)-10*Math.sin(x/W*TAU*5+1.9)-6*Math.sin(x/W*TAU*9);
+      const ridge=[[0,H]]; for(let x=0;x<=W;x+=8) ridge.push([x,hill(x)]); ridge.push([W,H]);
+      const M=tones('#3a2e5c'), MB=tones('#2e2652');
+      // Corcovado (pico com a estátua) e o Pão de Açúcar com a Urca
+      A.push(L(MB[1],P=>{ P.poly([[110,H],[150,40],[168,22],[178,20],[196,44],[250,H]]); P.rect(171,6,4,16); P.rect(166,10,14,3); }));
+      A.push(L(MB[1],P=>{ P.ell(560,96,70,42); P.poly([[530,H],[548,38],[566,24],[590,30],[620,90],[630,H]]); P.ell(660,104,44,26); }));
+      A.push(L('#cfc6e0',P=>{ P.taper(578,26,660,80,.8,.8); },{ol:false}),L(MB[0],P=>{ P.poly([[552,40],[566,26],[572,30],[560,60]]); P.poly([[152,44],[168,24],[172,30],[160,70]]); },{ol:false}));
+      A.push(L(M[1],P=>P.poly(ridge)),L(M[2],P=>{ const r=[[0,H]]; for(let x=0;x<=W;x+=8) r.push([x,hill(x)+16]); r.push([W,H]); P.poly(r); },{ol:false}));
+      A.push(L(LUZ,P=>{ for(let i=0;i<150;i++){ const x=R()*W, y=hill(x)+6+R()*40; if(y<H-16) P.rect(x,y,1.6,1.6); } },{ol:false}));
+      A.push(L('#26305e',P=>P.rect(0,H-14,W,14)),L('#4a5a9a',P=>{ for(let i=0;i<40;i++) P.rect(R()*W,H-12+R()*10,6+R()*10,1); },{ol:false}),L(LUZ,P=>{ for(let i=0;i<24;i++) P.rect(R()*W,H-10+R()*8,3,1); },{a:.7,ol:false}));
+      return {W,H,ax:0,ay:H,ground:false,ol:null,L:A}; },
+    lapa_perto(fi){ const W=800,H=170, A=[], R=rng(123);
+      const FAC=['#e07a8a','#4a7ac8','#e8b84a','#4aa070','#e88a4a','#9a6ac8','#ece0c8'].map(c=>tones(PIX.mix(c,'#2a2050',.35)));
+      const B=[]; let x=0; while(x<W){ let w=56+Math.floor(R()*54); if(W-x-w<40) w=W-x; B.push({x,w,h:70+Math.floor(R()*70),c:FAC[Math.floor(R()*FAC.length)],tree:R()<.3}); x+=w; }
+      B.forEach(b=>{ const top=H-20-b.h;
+        if(b.tree){ const G=tones('#2e5a40'); A.push(L(G[2],P=>{ P.circle(b.x+b.w*.3,top+30,24); P.circle(b.x+b.w*.65,top+22,28); P.circle(b.x+b.w*.5,top+44,26); P.rect(b.x+b.w*.45,top+50,8,b.h); }),L(G[1],P=>{ P.circle(b.x+b.w*.28,top+26,16); P.circle(b.x+b.w*.62,top+18,18); },{ol:false}),L(G[0],P=>{ P.circle(b.x+b.w*.24,top+20,6); P.circle(b.x+b.w*.58,top+12,7); },{ol:false})); return; }
+        A.push(L(b.c[1],P=>P.rect(b.x+1,top,b.w-2,b.h+20)),L(b.c[2],P=>P.rect(b.x+b.w-8,top,6,b.h+20),{ol:false}),L(b.c[0],P=>P.rect(b.x+1,top,b.w-2,2),{ol:false}));
+        A.push(L(VER[2],P=>P.poly([[b.x-2,top+2],[b.x+b.w*.5,top-16],[b.x+b.w+2,top+2]])),L(VER[1],P=>P.poly([[b.x+4,top],[b.x+b.w*.5,top-12],[b.x+b.w*.5,top]]),{ol:false}));
+        const lit=[]; for(let yy=top+10;yy<H-24;yy+=22) for(let xx=b.x+8;xx<b.x+b.w-14;xx+=16) lit.push([xx,yy,R()<.45]);
+        A.push(L(b.c[3],P=>lit.forEach(([xx,yy])=>P.rect(xx,yy,8,13)),{ol:false}),L(LUZ,P=>lit.forEach(([xx,yy,l])=>l&&P.rect(xx+1,yy+1,6,11)),{ol:false}),L(FER[2],P=>lit.forEach(([xx,yy])=>P.rect(xx-2,yy+13,12,2)),{ol:false})); });
+      // parapeito branco dos Arcos (balaústre)
+      A.push(L(BRA[1],P=>{ P.rect(0,H-22,W,6); P.rect(0,H-6,W,6); for(let xx=0;xx<W;xx+=10) P.rect(xx+3,H-16,4,10); }),L(BRA[2],P=>{ for(let xx=0;xx<W;xx+=10) P.rect(xx+5,H-16,2,10); P.rect(0,H-17,W,1); },{ol:false}),L(BRA[0],P=>P.rect(0,H-22,W,1.4),{ol:false}));
+      return {W,H,ax:0,ay:H,ground:false,ol:OL,L:A}; },
+    lapa_poste(fi){ const W=80,H=300, A=[];
+      A.push(L(FER[2],P=>{ P.rect(26,8,10,H-8); P.taper(31,20,70,24,5,4); P.taper(31,44,62,24,2.4,2.4); }),L(FER[1],P=>P.rect(27,8,4,H-8),{ol:false}),L(FER[3],P=>P.rect(33,8,3,H-8),{ol:false}));
+      A.push(L(FER[1],P=>{ P.rect(23,4,16,6); P.rect(24,120,14,5); P.rect(24,200,14,5); }),L('#3a7a5a',P=>{ [46,56].forEach(x=>{ P.rect(x-3,26,6,2.4); P.rect(x-2.4,29,4.8,2.4); P.rect(x-2,32,4,2.4); }); }),L('#8ad0a8',P=>{ [46,56].forEach(x=>{ P.rect(x-2.6,26,1.4,1); P.rect(x-2,29,1.2,1); }); },{ol:false}));
+      return {W,H,ax:31,ay:0,ground:false,ol:OL,L:A}; },
+    lapa_fio(fi,o){ const len=Math.max(60,Math.round((o.len||260)/20)*20), W=70,H=len+30, sw=[0,5,-4][fi], cx=35, A=[];
+      const pts=[]; for(let k=0;k<=12;k++){ const t=k/12; pts.push([cx+Math.sin(t*Math.PI*.9)*sw*t, t*len]); }
+      const tip=pts[pts.length-1];
+      A.push(L('#2a2438',P=>P.path(pts,4.4)),L('#8a80a8',P=>P.path(pts.map(([x,y])=>[x-1,y]),1.4),{ol:false}),L(AZ,P=>{ for(let k=3;k<12;k+=3){ const [x,y]=pts[k]; P.star4(x,y,3+((k+fi)%3),3,.8); } },{ol:false}));
+      A.push(L(COB,P=>{ P.taper(tip[0],tip[1]-4,tip[0]-5,tip[1]+5,2,1); P.taper(tip[0],tip[1]-4,tip[0]+4,tip[1]+6,2,1); P.taper(tip[0],tip[1]-4,tip[0]+1,tip[1]+7,1.6,1); }));
+      A.push(L(AZ,P=>{ for(let k=0;k<3;k++){ const a=(fi*2.1+k*2.2), r=12+k*3; P.bolt(tip[0],tip[1],tip[0]+Math.cos(a)*r,tip[1]+Math.sin(a)*r*.7,4,3,1.6,fi*11+k); } P.bolt(tip[0],tip[1]-30,tip[0]+(fi-1)*4,tip[1]-4,4,3,1.2,fi*5+3); }));
+      A.push(L(AZ2,P=>{ P.star4(tip[0],tip[1],9+fi*2,7+fi,1.8,fi*.4); },{ol:false}),L('#ffffff',P=>P.circle(tip[0],tip[1],2.4),{ol:false}));
+      return {W,H,ax:Math.round(tip[0]),ay:len,ground:false,ol:'#0c1a3a',L:A}; },
+    lapa_choque(fi){ const W=90,H=120,cx=45,gy=116, A=[], R=rng(300+fi*13);
+      if(fi===0){ A.push(L(AZ,P=>P.star4(cx,gy-50,40,46,7)),L(AZ2,P=>P.star4(cx,gy-50,24,30,4)),L('#ffffff',P=>P.ell(cx,gy-50,10,14),{ol:false})); }
+      if(fi===1||fi===2){ A.push(L(AZ,P=>{ for(let k=0;k<6;k++){ const a=R()*TAU, b=a+1+R()*1.5; P.bolt(cx+Math.cos(a)*14,gy-50+Math.sin(a)*34,cx+Math.cos(b)*30,gy-50+Math.sin(b)*48,5,6,2,fi*31+k); } }),
+        L(AZ2,P=>{ for(let k=0;k<4;k++){ const a=R()*TAU; P.bolt(cx,gy-50,cx+Math.cos(a)*26,gy-50+Math.sin(a)*40,4,4,1,fi*7+k); } },{ol:false}),L('#ffffff',P=>{ for(let k=0;k<5;k++) P.star4(cx+(R()-.5)*50,gy-50+(R()-.5)*80,4,4,1); },{ol:false})); }
+      if(fi===3){ A.push(L(AZ,P=>{ for(let k=0;k<7;k++) P.star4(cx+(R()-.5)*60,gy-40+(R()-.5)*80,3,3,.8); }),L('#e8e0ff',P=>{ for(let k=0;k<3;k++) P.ell(cx+(R()-.5)*30,gy-70-k*10,4,3); },{a:.6,ol:false})); }
+      return {W,H,ax:cx,ay:gy,ground:true,ol:'#0c1a3a',L:A}; },
+  };
+  const N={lapa_deck:1,lapa_lado:1,lapa_frente:2,lapa_teto:1,lapa_coluna:1,lapa_trilho:1,lapa_longe:1,lapa_perto:1,lapa_poste:1,lapa_fio:3,lapa_choque:4};
+  return GIMKIT.make(K,N);
+})();

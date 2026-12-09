@@ -173,7 +173,8 @@ const AGRI=(function(){
     if(o.hem!==false){ const c1=lerp(knee,ankle,cut-0.1); p.F(o.hemC?M[o.hemC][1]:R[0]); p.cap(c1,lerp(knee,ankle,cut-0.04),(cut<1?wK*0.9:wA)+2.2,(cut<1?wK*0.9:wA)+2.2); p.F(o.hemC?M[o.hemC][2]:R[3]); p.cap(lerp(knee,ankle,cut-0.03),cE,(cut<1?wK*0.9:wA)+2,(cut<1?wK*0.9:wA)+2); }
     if(front){ p.F(X[0]); p.cap(lerp(hip,knee,0.25),lerp(hip,knee,0.7),0.7,0.7); }
     if(o.extra) o.extra(p,M,hip,knee,ankle,front);
-    o.foot(p,M,ankle,footAng(sk,front,P,o.FOOT||8),f?1.14:1.3);
+    MOVESET.backLeg(p,M,P,hip,knee,ankle,{PR:R,PX:X,wT,pocket:o.pocket,bare:cut<1});
+    o.foot(p,M,ankle,footAng(sk,front,P,o.FOOT||8),f?1.14:1.3,MOVESET.soleShow(P,front,GROUND-(ankle.y+(o.FOOT||8)),front?P.lFk:P.lBk));
   }
   // tronco esculpido (massa + meio-tom largo + sombra roxa grande + borda funda + luz quente); deixa a transformação ativa
   function torsoBase(p,M,sk,R,X,o={}){
@@ -210,10 +211,10 @@ const AGRI=(function(){
     p.F(M.skin[1]); p.ell(-3.4,-12.4,2.6,3.6); p.F(M.skin[2]); p.ell(-3.1,-12.2,1.3,2.3); p.F(M.skin[3]); p.rect(-3.4,-12.8,0.8,1.8);
     if(o.beard) o.beard(p,M,P);
     const m=Math.round(P.mouth||0), b=Math.round(P.brow||0), sq=b===2&&m===2;
-    if(P.blink>=0.5||sq){ p.F(M.skin[3]); if(sq){ p.poly([[4.6,-14.6],[9.4,-13.6],[9.4,-12.6],[4.6,-12.8]]); } else if(P.blink>=1.5){ p.poly([[4.6,-13],[7,-15],[9.4,-13],[8.6,-12.4],[7,-14],[5.4,-12.4]]); } else p.rect(4.4,-13.4,5,1); p.rect(10.8,-13.6,1.8,0.9); }
+    if(P.blink>=0.5||sq){ p.F(M.skin[3]); if(sq){ p.F(M.eye[0]); p.poly([[4.6,-14.2],[9.6,-13.6],[9.6,-12],[4.6,-12.4]]); p.F(M.iris[3]); p.rect(7.6,-14,1.8,2); p.F(M.skin[3]); p.poly([[4.2,-15.2],[9.8,-14.6],[9.8,-13.6],[4.2,-14.2]]); } else if(P.blink>=1.5){ p.poly([[4.6,-13],[7,-15],[9.4,-13],[8.6,-12.4],[7,-14],[5.4,-12.4]]); } else p.rect(4.4,-13.4,5,1); p.rect(10.8,-13.6,1.8,0.9); }
     else {
-      p.F(M.eye[1]); p.ell(6.9,-13.3,2.7,2.2); p.F(M.eye[2]); p.rect(4.6,-12,4.8,0.9);
-      p.F(M.iris[1]); p.rect(7.1,-14.8,2.2,3); p.F(M.iris[3]); p.rect(7.8,-14.2,1.1,1.8); p.F(M.eye[0]); p.rect(7.2,-14.8,0.9,0.9);
+      p.F(M.eye[0]); p.ell(6.9,-13.1,2.9,2.4);
+      p.F(M.iris[1]); p.rect(7.6,-14.6,1.9,3); p.F(M.iris[3]); p.rect(8.2,-14,1.1,2); p.F(M.eye[0]); p.rect(7.6,-14.6,0.8,0.8);
       p.F(M.skin[3]); p.poly([[4,-15.4],[9.8,-15.8],[9.8,-14.8],[4.4,-14.6]]);
       if(f){ p.rect(9.4,-16.4,1.4,1); p.rect(3.6,-15.2,1,0.9); }
       p.F(M.eye[1]); p.ell(11.7,-13.4,1.1,1.8); p.F(M.iris[1]); p.rect(11.5,-14.6,1.1,2); p.F(M.skin[3]); p.rect(10.7,-15.6,2.4,0.8);
@@ -227,6 +228,7 @@ const AGRI=(function(){
     else if(m===3){ p.F(M.mouth[2]); p.poly([[7,-6.8],[12.8,-7.6],[11.6,-4.2],[8.2,-4.4]]); p.F(M.teeth[1]); p.rect(7.6,-6.8,4.8,1.3); p.F(M.skin[2]); p.rect(6,-7.8,1,1.6); }
     else if(m===4){ p.F(M.mouth[2]); p.ell(10,-5.2,1.6,1.8); p.F(M.mouth[0]); p.rect(9.4,-4.4,1.2,0.8); }
     else { p.F(f?M.mouth[0]:M.mouth[2]); p.rect(7.8,-6,4.4,f?1.4:1); p.F(M.skin[2]); p.rect(8.4,-4.6,3,0.8); }
+    if(P.vw>=0.5) MOVESET.backHead(p,M,{style:o.backStyle||'curto'}); // de costas: nuca/cabelo de trás no lugar do rosto
     if(o.front) o.front(p,M,P);
     p.id();
   }
@@ -250,12 +252,12 @@ const AGRI=(function(){
   /* ---- AGRICULTOR: chapéu de palha, camisa xadrez aberta, calça de brim, botina, enxada ---- */
   const SKINS={media:{nome:'Pele média',hex:'#b4784c'}, escura:{nome:'Pele escura',hex:'#7a4a2e'}, clara:{nome:'Pele clara',hex:'#e4ae86'}};
   const BODY={f:0,FOOT:8,grip:-10};
-  const HOE=34, BUTT=-15;
+  const HOE=44, BUTT=-14; // cabo longo: o Seu Chico é o maior alcance do elenco
   function mats(skin){
     const h=SKINS[skin].hex;
     return Object.assign({},BASEM,{
       skin:R4(h,1.15), skinX:RX(h,1.15),
-      hair:R4('#5a5048',0.9), hairX:RX('#5a5048',0.9),
+      hair:R4('#a29a90',0.55), hairX:RX('#a29a90',0.55), // grisalho
       stub:ramp(mix(h,'#3a3430',0.45)),
       shirt:R4('#3f7a5a',1.15), shirtX:RX('#3f7a5a',1.15), plaid:R4('#e0c070',1.1),
       tank:R4('#e8e0c8',1), tankX:RX('#e8e0c8',1),
@@ -268,9 +270,16 @@ const AGRI=(function(){
       iron:['#ffffff','#b8bec6','#6e7480','#3a3e48'], rust:['#e09a5a','#a85a28','#6a3414','#3a1a08'],
       dirt:['#b48a5a','#7a5a36','#4e3820','#2a1c10'], leaf:['#c8f088','#6ac040','#2e7a22','#14400e'],
       trail:['#fff6d0','#f0d890','#a8823a','#5e4620'],
+      // kit do Seu Chico: chapéu de couro, abóbora (jerimum), milho, espantalho, foice lunar
+      couro:R4('#8a5228',1.12), couroX:RX('#8a5228',1.12),
+      pump:R4('#ee8a26',1.15), pumpX:RX('#ee8a26',1.15), corn:['#fff6b0','#f6cc34','#c08a18','#6a4208'],
+      sack:R4('#c8a674',1), rag:R4('#b8402e',1.1), lua:['#ffe8e8','#ff6a6a','#b0203a','#5a0c22'],
+      // modelos de arma (src/data/elenco/chico.ts): brasa = fio da Foice; carmim/woodL = Enxada Lunar
+      brasa:['#fff2b0','#ffb440','#e8601a','#7a2a0a'],
+      carmim:R4('#9a1a2c',1.15), woodL:R4('#5a2c2a',1.05), woodLX:RX('#5a2c2a',1.05),
     });
   }
-  const NAMES={skin:'Pele',shirt:'Camisa',pants:'Calça',boot:'Botina',straw:'Chapéu de palha',wood:'Cabo da enxada'};
+  const NAMES={skin:'Pele',shirt:'Camisa',pants:'Calça',boot:'Botina',couro:'Chapéu de couro',wood:'Cabo da enxada'};
   const GUARD=Object.assign({inhand:1,two:1},ST,K_({aFs:56,aFe:80,bA:146,aBs:40,aBe:100,lean:10,brow:1}));
   const G=o=>{ const r=K_(o); if(!r.nowide){ if(r.lFh!==undefined){ r.lFh+=14; r.lFk=(r.lFk||0)+3; } if(r.lBh!==undefined){ r.lBh-=12; r.lBk=(r.lBk!==undefined?r.lBk:-30)-10; } } delete r.nowide; return Object.assign({},GUARD,r); };
   const ANIMS=Object.assign({
@@ -315,9 +324,11 @@ const AGRI=(function(){
   Object.assign(ANIMS,MOVESET.kit(G,{two:true,slow:1.08}),MOVESET.sigs(G,{two:true,slow:1.08},[
     ['sigCapina','chops3','Capina (três enxadadas)'],
     ['sigTerra','uppercutSlam','Enxadada que levanta terra']]));
+  // kit exclusivo do Seu Chico (art-src/kits/chico.js): golpes do DESIGN-ELENCO 2.12
+  if(typeof CHICO_KIT!=='undefined') Object.assign(ANIMS,CHICO_KIT.anims(G));
   function poseOf(anim,i){ return Object.assign({},REST,ANIMS[anim].pose(i)); }
   /* ---- desenho ---- */
-  function boot(p,M,a,ang,sc){
+  function boot(p,M,a,ang,sc,sole){
     xfs(p.cx,ang,a.x,a.y,sc,sc);
     p.F(M.boot[1]); p.poly([[-5.4,-6.4],[3,-6.4],[3.6,-2],[6,-0.6],[11,0.6],[12.8,3],[12.6,4.6],[-6,4.6],[-6.2,-2]]);
     p.F(M.bootX[2]); p.poly([[-6.2,-2],[-5.4,-6.4],[0,-6.4],[-0.6,4.6],[-6,4.6]]);
@@ -326,28 +337,127 @@ const AGRI=(function(){
     p.F(M.boot[2]); p.poly([[3,-1.4],[8,0],[7.6,1],[3,0]]); p.F(M.boot[3]); p.rect(-5.4,-3.6,8.6,0.8);
     p.F(M.dirt[1]); p.rect(9,2.6,2,1); p.rect(-2,2.6,1.6,1.2); p.F(M.dirt[2]); p.rect(4,3,1.4,1);
     p.F(M.sole[1]); p.poly([[-6.6,3.6],[13,3.6],[13.4,5.2],[12.4,6.2],[-6.6,6.2]]); p.F(M.sole[2]); p.rect(-6.6,5.3,19,0.9); for(let x=-5;x<12;x+=2.6) p.rect(x,5.2,1.2,1);
+    if(sole){ MOVESET.soleFace(p,M.sole,-6.6,13,5.6,4.6); p.F(M.dirt[1]); p.rect(-2,7.4,3,1.2); p.rect(6,8,2.4,1); }
     p.id();
   }
-  function hoe(p,M,wr,dir,P){
-    p.xf(dir,wr.x,wr.y);
-    // cabo de madeira com veio
-    p.F(M.wood[2]); p.cap(P2(BUTT,0.4),P2(HOE,0.4),3.8,3.6); p.F(M.wood[1]); p.cap(P2(BUTT,-0.2),P2(HOE,-0.2),3.2,3);
-    p.F(M.woodX[0]); p.rect(BUTT+1,-1.6,HOE-BUTT-4,0.8); p.F(M.wood[3]); p.rect(BUTT+1,1.2,HOE-BUTT-2,0.7);
-    p.F(M.wood[2]); [[-10,-0.4],[6,0.2],[18,-0.4],[27,0.2]].forEach(([x,y])=>p.rect(x,y,4,0.6));
-    // olho (argola) e lâmina da enxada
+  /* Modelos de arma (src/data/elenco/chico.ts): enxada (padrão) · foice (Brasa) · ancinho · enxada_lunar (Lunar).
+     Todos no mesmo referencial da enxada: pega na origem, cabo ao longo de +x, cabeça em HOE, lâmina pendendo pro lado +y. */
+  const MODELOS=['enxada','foice','ancinho','enxada_lunar'];
+  const modOf=m=>MODELOS.indexOf(m)>=0?m:'enxada';
+  // ponta de impacto (rastro/estrela/terra) de cada modelo, no referencial da arma
+  const TIPOFF={enxada:[HOE-6,19],enxada_lunar:[HOE-6,19],foice:[HOE-12,23],ancinho:[HOE+11,3]};
+  // cabo de madeira com veio (longo) + empunhadura de couro; W/WX = rampa da madeira
+  function haft(p,M,W,WX,L){
+    p.F(W[2]); p.cap(P2(BUTT,0.4),P2(L,0.4),3.8,3.6); p.F(W[1]); p.cap(P2(BUTT,-0.2),P2(L,-0.2),3.2,3);
+    p.F(WX[0]); p.rect(BUTT+1,-1.6,L-BUTT-4,0.8); p.F(W[3]); p.rect(BUTT+1,1.2,L-BUTT-2,0.7);
+    p.F(W[2]); [[-10,-0.4],[4,0.2],[16,-0.4],[27,0.2],[36,-0.4]].filter(([x])=>x+4<L).forEach(([x,y])=>p.rect(x,y,4,0.6));
+    p.F(M.couro[2]); p.rect(-4,-2,5,4); p.F(M.couro[0]); p.rect(-4,-2,5,0.8); // empunhadura de couro gasto
+  }
+  function hoe(p,M,wr,dir,P,flip,mod){
+    mod=modOf(mod);
+    if(flip) xfs(p.cx,dir,wr.x,wr.y,1,-1); else p.xf(dir,wr.x,wr.y);
+    if(mod==='foice') return foiceBrasa(p,M);
+    if(mod==='ancinho') return ancinho(p,M);
+    const lun=mod==='enxada_lunar', B=lun?M.carmim:M.iron;
+    haft(p,M,lun?M.woodL:M.wood,lun?M.woodLX:M.woodX,HOE);
+    // olho (argola) e lâmina larga da enxada
     p.F(M.iron[3]); p.rect(HOE-3,-3,5.2,6); p.F(M.iron[2]); p.rect(HOE-2.6,-2.6,4.4,5.2); p.F(M.iron[0]); p.rect(HOE-2.6,-2.6,4.4,0.9);
-    p.F(M.iron[3]); p.poly([[HOE-4,1.6],[HOE+3.6,1.6],[HOE+6.6,15],[HOE-6.4,15]]);
-    p.F(M.iron[2]); p.poly([[HOE-3.4,2.2],[HOE+3,2.2],[HOE+5.8,14.2],[HOE-5.6,14.2]]);
-    p.F(M.iron[1]); p.poly([[HOE-1.4,2.2],[HOE+3,2.2],[HOE+5.8,14.2],[HOE+0.6,14.2]]);
-    p.F(M.iron[0]); p.poly([[HOE-5.8,12.8],[HOE+5.8,12.8],[HOE+6,14.4],[HOE-5.8,14.4]]); p.rect(HOE+1.6,3.4,0.8,7);
-    p.F(M.rust[1]); p.rect(HOE-3,5,2,1.6); p.rect(HOE-4,9,1.4,1.2); p.F(M.rust[2]); p.rect(HOE-2.4,6.4,1,1);
-    p.F(M.dirt[1]); p.rect(HOE-5,11.4,3,1); p.rect(HOE+2.4,11.8,2,0.8);
+    if(lun){ p.F(M.lua[3]); p.poly([[HOE-3.6,0.4],[HOE+3.8,0.4],[HOE+2,8.4],[HOE-3.2,21.8],[HOE-11.8,21.2],[HOE-10.2,16.6]]); } // halo vermelho-lua atrás da chapa
+    // lâmina da enxada: chapa larga e fina, inclinada pra dentro (vista de lado vira um "L" comprido)
+    p.F(B[3]); p.poly([[HOE-3,1],[HOE+3.4,1],[HOE+1.6,8],[HOE-3.4,21],[HOE-11,20.4],[HOE-9.6,17]]);
+    p.F(B[2]); p.poly([[HOE-2.4,1.8],[HOE+2.6,1.8],[HOE+1,8],[HOE-3.8,20],[HOE-10,19.6],[HOE-8.8,17]]);
+    p.F(B[1]); p.poly([[HOE+0.2,1.8],[HOE+2.6,1.8],[HOE+1,8],[HOE-3.8,20],[HOE-6,19.8]]);
+    if(lun){
+      // fio brilhando em vermelho-lua, lua crescente gravada na chapa e gema na argola
+      p.F(M.lua[1]); p.poly([[HOE-3.4,18],[HOE-10.6,17.6],[HOE-10.2,19.8],[HOE-3.6,20.2]]);
+      p.F(M.lua[0]); p.poly([[HOE-3.8,18.8],[HOE-9.6,18.4],[HOE-9.4,19.4],[HOE-3.8,19.6]]); p.rect(HOE+0.6,3,0.8,5);
+      p.F(M.lua[0]); p.ell(HOE-3.2,10.4,3.4,3.4); p.F(B[2]); p.ell(HOE-1.8,9.4,3,3);
+      p.F(M.lua[1]); p.rect(HOE-6.2,11.6,0.9,0.9);
+      p.F(M.lua[2]); p.rect(HOE-1.6,-1.4,2.4,2.4); p.F(M.lua[0]); p.rect(HOE-1.2,-1,0.9,0.9);
+    } else {
+      p.F(M.iron[0]); p.poly([[HOE-3.6,18.6],[HOE-10.2,18.2],[HOE-10,19.6],[HOE-3.8,20]]); p.rect(HOE+0.6,3,0.8,5);
+      p.F(M.rust[1]); p.rect(HOE-4,9,1.6,1.6); p.rect(HOE-7,15,1.4,1.2); p.F(M.rust[2]); p.rect(HOE-3,11,1,1);
+      p.F(M.dirt[1]); p.rect(HOE-9,17.4,3,1); p.rect(HOE-4.6,17,2,0.8);
+    }
     p.id();
+  }
+  // Foice (Brasa): cabo de madeira, lâmina grande em meia-lua que nasce na argola e curva pra trás (lado +y); fio interno em brasa
+  function foiceBrasa(p,M){
+    haft(p,M,M.wood,M.woodX,HOE);
+    p.F(M.iron[3]); p.rect(HOE-3,-3.4,6,6.8); p.F(M.iron[1]); p.rect(HOE-2.4,-2.8,4.8,5.6); p.F(M.iron[0]); p.rect(HOE-2.4,-2.8,4.8,0.9);
+    const R=26, cx0=HOE-R+3, a0=-0.14, a1=2.02, n=18;
+    const rin=(r0,t)=>r0+(R-r0)*Math.pow(t,1.5)*0.94; // borda interna (fio): grossa na base, fina na ponta
+    const arc=(r0,r1,b0,b1)=>{ const o=[]; for(let k=0;k<=n;k++){ const a=b0+(b1-b0)*k/n; o.push([cx0+Math.cos(a)*r1, Math.sin(a)*r1]); }
+      for(let k=n;k>=0;k--){ const a=b0+(b1-b0)*k/n, rr=Math.min(r1,rin(r0,k/n)); o.push([cx0+Math.cos(a)*rr, Math.sin(a)*rr]); } return o; };
+    const fio=(r0,w,col)=>{ const o=[]; for(let k=0;k<=n;k++){ const a=a0+(a1-a0)*k/n; o.push([cx0+Math.cos(a)*rin(r0,k/n), Math.sin(a)*rin(r0,k/n)]); }
+      for(let k=n;k>=0;k--){ const a=a0+(a1-a0)*k/n, t=k/n, rr=Math.min(R,rin(r0,t)+w*(1-t*0.6)); o.push([cx0+Math.cos(a)*rr, Math.sin(a)*rr]); } p.F(col); p.poly(o); };
+    p.F(M.brasa[3]); p.poly(arc(R-10.4,R+2,a0-0.06,a1+0.04)); // brilho de brasa vazando em volta
+    p.F(M.iron[3]); p.poly(arc(R-9,R+1.2,a0,a1)); p.F(M.iron[2]); p.poly(arc(R-8.2,R,a0+0.04,a1-0.04));
+    p.F(M.iron[1]); p.poly(arc(R-5,R,a0+0.1,a1-0.2)); p.F(M.iron[0]); p.poly(arc(R-1.6,R,a0+0.2,a1-0.5));
+    fio(R-8.2,2.6,M.brasa[2]); fio(R-8.2,1.5,M.brasa[1]); fio(R-8.2,0.6,M.brasa[0]); // fio alaranjado
+    p.F(M.brasa[1]); [[0.5,0.4],[1.1,0.7],[1.6,0.5]].forEach(([a,k])=>{ const r=R-3.4; p.rect(cx0+Math.cos(a)*r-0.5,Math.sin(a)*r-0.5,k+0.4,k+0.4); }); // fagulhas
+    p.F(M.rust[2]); p.rect(HOE-1,6,1.2,1);
+    p.id();
+  }
+  // Ancinho: cabo de madeira e cabeça larga (travessa de ferro) com vários dentes que apontam pra frente
+  function ancinho(p,M){
+    haft(p,M,M.wood,M.woodX,HOE+1);
+    p.F(M.iron[3]); p.rect(HOE-3,-3,5.2,6); p.F(M.iron[2]); p.rect(HOE-2.6,-2.6,4.4,5.2); // olho
+    const X0=HOE+1.4, Y0=-13, Y1=15;
+    p.F(M.iron[3]); p.rect(X0-0.6,Y0-0.8,4.6,Y1-Y0+1.6); p.F(M.iron[2]); p.rect(X0,Y0,3.4,Y1-Y0); p.F(M.iron[1]); p.rect(X0,Y0,1.6,Y1-Y0); p.F(M.iron[0]); p.rect(X0,Y0,0.9,Y1-Y0-2);
+    for(let j=0;j<8;j++){ const y=Y0+1.6+j*(Y1-Y0-3.2)/7, a={x:X0+3,y}, b={x:X0+10,y:y+0.8}, c={x:X0+12.2,y:y+2.6};
+      p.F(M.iron[3]); p.cap(a,b,2.2,1.9); p.cap(b,c,1.9,1.4);
+      p.F(M.iron[1]); p.cap(a,b,1.1,0.9); p.F(M.iron[0]); p.rect(X0+4,y-0.6,2.4,0.6);
+      p.F(M.iron[2]); p.cap(b,c,0.9,0.6); }
+    p.F(M.rust[1]); p.rect(X0+1,Y0+6,1.4,1.4); p.rect(X0+2,Y1-6,1.2,1.2);
+    p.F(M.dirt[1]); p.rect(X0+9,Y1-3,2.4,1); p.rect(X0+8.6,Y0+9,2,0.8); p.F(M.leaf[2]); p.rect(X0+10,Y0+4,1.6,0.7);
+    p.id();
+  }
+  // foice (Colheita): mesmo cabo, lâmina em meia-lua voltada pra trás; giant = foice lunar gigante (lâmina vermelho-lua)
+  function sickle(p,M,wr,dir,P){
+    const s=P.giant>=0.5?1.3:1, L=HOE*s, B=P.lua>=0.5?M.lua:M.iron; xfs(p.cx,dir,wr.x,wr.y,1,1);
+    p.F(M.wood[3]); p.cap(P2(BUTT,0.4),P2(L,0.4),4.2,4); p.F(M.wood[1]); p.cap(P2(BUTT,-0.2),P2(L,-0.2),3.4,3.2); p.F(M.woodX[0]); p.rect(BUTT+1,-1.6,L-BUTT-4,0.8);
+    p.F(M.couro[2]); p.rect(-4,-2,5,4); p.F(M.iron[3]); p.rect(L-3,-3.4,6,6.8); p.F(M.iron[1]); p.rect(L-2.4,-2.8,4.8,5.6);
+    const R=22*s, cx0=L-R+2; // lâmina: arco de círculo que nasce na argola e curva pra trás (lado +y), grossa na base e fina na ponta
+    const arc=(r0,r1,a0,a1)=>{ const o=[], n=16; for(let k=0;k<=n;k++){ const a=a0+(a1-a0)*k/n; o.push([cx0+Math.cos(a)*r1, Math.sin(a)*r1]); } for(let k=n;k>=0;k--){ const a=a0+(a1-a0)*k/n, t=k/n, rr=r0+(r1-r0)*Math.pow(t,1.6)*0.92; o.push([cx0+Math.cos(a)*rr, Math.sin(a)*rr]); } return o; };
+    p.F(B[3]); p.poly(arc(R-7.6*s,R+1.4,-0.12,1.86)); p.F(B[2]); p.poly(arc(R-6.6*s,R,-0.06,1.8)); p.F(B[1]); p.poly(arc(R-3.6*s,R,0,1.74)); p.F(B[0]); p.poly(arc(R-1.2*s,R,0.1,1.6));
+    p.id();
+  }
+  // jerimum (abóbora) com gomos, cabinho e folha
+  function pumpkin(p,M,c,r){
+    p.id(); const P_=M.pump, X=M.pumpX;
+    p.F(P_[3]); p.ell(c.x,c.y+0.4,r*1.2+0.8,r+0.8); p.F(P_[1]); p.ell(c.x,c.y,r*1.2,r);
+    p.F(X[2]); p.ell(c.x-r*0.3,c.y+r*0.25,r*0.9,r*0.7); p.F(P_[2]); p.ell(c.x-r*0.5,c.y+r*0.35,r*0.6,r*0.5);
+    p.F(P_[1]); p.ell(c.x+r*0.2,c.y-r*0.15,r*0.7,r*0.6); p.F(P_[0]); p.ell(c.x+r*0.45,c.y-r*0.4,r*0.32,r*0.22);
+    p.F(P_[3]); [-0.45,0,0.45].forEach(t=>p.cap({x:c.x+t*r*1.2,y:c.y-r*0.85},{x:c.x+t*r*1.5,y:c.y+r*0.85},0.8,0.8));
+    p.F(M.wood[3]); p.cap({x:c.x,y:c.y-r*0.8},{x:c.x+1.6,y:c.y-r-3},2.2,1.6); p.F(M.leaf[1]); p.ell(c.x+4,c.y-r-1.6,3,1.6,-0.4); p.F(M.leaf[2]); p.rect(c.x+2.6,c.y-r-1.2,2.4,0.7);
+  }
+  // punhado de milho saindo da mão (seed 1..3 = leque abrindo)
+  function cornSpray(p,M,w,k){
+    p.id(); for(let j=0;j<11;j++){ const a=(-48+((j*37)%70))*Math.PI/180, d=6+j*2.2+k*9; const x=w.x+Math.cos(a)*d, y=w.y+Math.sin(a)*d*0.8-k*2;
+      p.F(M.corn[3]); p.ell(x,y+0.5,1.8,1.4); p.F(M.corn[1]); p.ell(x,y,1.5,1.1); p.F(M.corn[0]); p.rect(x-0.6,y-0.8,0.8,0.6); }
+  }
+  // espantalho: estaca, travessa, camisa de chita remendada, cabeça de saco costurada e chapéu de palha velho (base = pé da estaca)
+  function scarecrow(p,M,b){
+    p.id(); const x=b.x, y=b.y, top=y-64, arm=y-44;
+    p.F(M.wood[3]); p.cap({x,y},{x,y:top},3.8,3.4); p.F(M.wood[1]); p.cap({x:x+0.4,y},{x:x+0.4,y:top},2.4,2); p.F(M.wood[3]); p.cap({x:x-20,y:arm},{x:x+20,y:arm-1},3.4,3.4); p.F(M.wood[1]); p.cap({x:x-20,y:arm-0.6},{x:x+20,y:arm-1.6},2,2);
+    const R=M.rag; p.F(R[3]); p.poly([[x-8,arm-4],[x+8,arm-4],[x+10,arm+16],[x+4,arm+14],[x,arm+18],[x-5,arm+14],[x-10,arm+16]]);
+    p.F(R[1]); p.poly([[x-7,arm-3.4],[x+7.4,arm-3.4],[x+9,arm+15],[x+4,arm+13],[x,arm+17],[x-5,arm+13],[x-9,arm+15]]);
+    p.F(R[2]); p.poly([[x-7,arm-3.4],[x-2,arm-3.4],[x-3,arm+15],[x-9,arm+15]]); p.F(R[0]); p.rect(x+2,arm-2.6,4,1);
+    p.F(R[1]); p.cap({x:x-6,y:arm-1},{x:x-19,y:arm},5,4); p.cap({x:x+6,y:arm-1},{x:x+19,y:arm-1.6},5,4); p.F(R[2]); p.cap({x:x-8,y:arm+1},{x:x-19,y:arm+1.4},1.6,1.4);
+    p.F(M.sack[1]); p.rect(x+1,arm+3,4,4); p.F(M.sack[2]); p.rect(x+1,arm+6,4,1); p.F(M.rag[3]); p.rect(x+1.6,arm+3.6,0.7,0.7); p.rect(x+3.6,arm+5.6,0.7,0.7); // remendo
+    const S=M.straw; [[x-21,arm],[x+21,arm-1.4],[x-6,arm+17],[x+5,arm+16]].forEach(([sx,sy],j)=>{ p.F(S[2]); for(let k=-1;k<=1;k++) p.cap({x:sx,y:sy},{x:sx+k*2.6+(j<2?(j?3:-3):0),y:sy+4+Math.abs(k)},1.2,0.8); p.F(S[0]); p.rect(sx-0.4,sy+1,0.8,2); });
+    const hc={x:x+0.6,y:top-2}; p.F(M.sack[3]); p.ell(hc.x,hc.y+0.4,8.2,8.6); p.F(M.sack[1]); p.ell(hc.x,hc.y,7.6,8); p.F(M.sack[2]); p.ell(hc.x-2.4,hc.y+2,4.6,5); p.F(M.sack[0]); p.ell(hc.x+2.6,hc.y-3,2.4,1.8);
+    p.F(M.sack[3]); [[-3.4,-1.6],[2.4,-1.6]].forEach(([dx,dy])=>{ p.cap({x:hc.x+dx-1.4,y:hc.y+dy-1.4},{x:hc.x+dx+1.4,y:hc.y+dy+1.4},0.8,0.8); p.cap({x:hc.x+dx+1.4,y:hc.y+dy-1.4},{x:hc.x+dx-1.4,y:hc.y+dy+1.4},0.8,0.8); });
+    for(let k=-3;k<=3;k+=1.5) p.rect(hc.x+k-0.3,hc.y+3.4+(k%3?0:0.6),0.7,1.2); p.rect(hc.x-3.6,hc.y+3.8,7.4,0.6);
+    p.F(M.rag[2]); p.cap({x:hc.x-6,y:hc.y+6},{x:hc.x+6,y:hc.y+6},2,2); // cordão do pescoço
+    p.F(S[3]); p.ell(hc.x+0.4,hc.y-6.4,13,2.8); p.F(S[1]); p.ell(hc.x,hc.y-6.8,12.4,2.4); p.F(S[2]); p.poly([[hc.x-12,hc.y-6.4],[hc.x+12,hc.y-6.4],[hc.x+11,hc.y-5.2],[hc.x-11,hc.y-5.2]]);
+    p.F(S[1]); p.poly([[hc.x-6,hc.y-7],[hc.x-5,hc.y-13],[hc.x+1,hc.y-15],[hc.x+6,hc.y-12.4],[hc.x+6.4,hc.y-7]]); p.F(S[0]); p.rect(hc.x-1,hc.y-14,4,1); p.F(M.hband[1]); p.rect(hc.x-6,hc.y-9.4,12.4,1.6); p.F(S[3]); p.rect(hc.x+7,hc.y-14,2,2); // furo no chapéu
   }
   function arm(p,M,sk,front,P){
     const sh=front?sk.shF:sk.shB, el=front?sk.elF:sk.elB, wr=front?sk.wrF:sk.wrB;
     armBase(p,M,sh,el,wr,{f:0,sleeve:'shirt',to:0.8,extra:(p,M,sh,el,wr)=>{ const q=lerp(sh,el,0.4); p.F(M.plaid[2]); p.cap({x:q.x-6,y:q.y+0.4},{x:q.x+6,y:q.y-0.4},1,1); const r=lerp(sh,el,0.2); p.F(M.shirt[3]); p.cap({x:r.x-6,y:r.y},{x:r.x+6,y:r.y},0.8,0.8); }});
-    fist(p,M,el,wr,0);
+    if(front&&(P.op>=0.5||P.pump>=0.5)) palm(p,M,el,wr,0); else fist(p,M,el,wr,0);
   }
   function leg(p,M,sk,front,P){
     legBase(p,M,sk,front,P,{pants:'pants',hemC:'pants',foot:boot,extra:(p,M,hip,knee,ankle,front)=>{
@@ -387,6 +497,10 @@ const AGRI=(function(){
     p.F(M.buckle[1]); p.rect(5,-3.6,3.6,3.6); p.F(M.belt[2]); p.rect(6,-2.6,1.6,1.6); p.F(M.buckle[0]); p.rect(5,-3.6,3.6,0.8);
     // lenço vermelho no bolso de trás
     p.F(M.hband[1]); p.poly([[-10.4,-1],[-7.6,-1],[-8.4,6],[-10.6,4.4]]); p.F(M.hband[2]); p.rect(-10,1,1.6,0.8);
+    MOVESET.backTorso(p,M,P,{R,X,PR:M.pants,PX:M.pantsX,BL:M.belt,
+      pattern:(p)=>{ p.F(M.plaid[2]); [-24,-16,-8].forEach(y=>p.rect(-14,y,28,0.8)); [-8,-3,3,8].forEach(x=>p.rect(x,-34,0.8,31)); p.F(R[3]); [-20,-12,-5].forEach(y=>p.rect(-14,y,28,0.8)); [-5.6,5.6].forEach(x=>p.rect(x,-34,0.8,31));
+        p.F(M.plaid[1]); [[-8,-24],[-3,-16],[3,-24],[8,-16],[-8,-8],[3,-8]].forEach(([x,y])=>p.rect(x,y,0.8,0.8)); },
+      beltExtra:(p)=>{ p.F(M.hband[1]); p.poly([[-10,-1],[-6.6,-1],[-7.4,4.4],[-10.4,4.4]]); p.F(M.hband[0]); p.rect(-9.6,-1,2,0.7); p.F(M.hband[2]); p.rect(-9.4,1.4,1.6,0.8); }});
     p.id();
   }
   function beard(p,M,P){
@@ -395,19 +509,23 @@ const AGRI=(function(){
   }
   function hat(p,M,P){
     // bigode grisalho
-    p.F(M.hair[1]); p.poly([[6.6,-8.8],[13.2,-9],[14,-6.6],[12.6,-5.8],[10.4,-7.2],[7.6,-6.2],[6.2,-7]]); p.F(M.hair[0]); p.rect(8.6,-8.8,3.4,0.8);
+    if(!(P.vw>=0.5)){ p.F(M.hair[1]); p.poly([[6.6,-8.8],[13.2,-9],[14,-6.6],[12.6,-5.8],[10.4,-7.2],[7.6,-6.2],[6.2,-7]]); p.F(M.hair[0]); p.rect(8.6,-8.8,3.4,0.8);
     // costeleta
-    p.F(M.hair[1]); p.poly([[-1.4,-17],[1,-17],[0.8,-10.4],[-1,-10]]); p.poly([[-8.6,-17],[-4,-17.4],[-4.6,-10],[-8,-11]]); p.F(M.hair[0]); p.rect(-7,-15,1.2,0.8);
-    // chapéu de palha: copa, fita e aba larga trançada
-    const SR=M.straw, SX=M.strawX;
-    p.F(SR[1]); p.poly(dome(2.4,-21,10.4,8.6,0,180,14));
-    p.F(SR[2]); p.poly(dome(2.4,-21,10.4,8.6,120,180,6).concat([[-4,-21]])); p.F(SX[0]); p.poly([[2,-29],[7,-28],[10,-25],[5,-26.6]]);
-    p.F(M.hband[1]); p.poly([[-8.2,-24.6],[13,-24.6],[13,-21.4],[-8.2,-21.4]]); p.F(M.hband[2]); p.rect(-8.2,-22.4,21.2,1); p.F(M.hband[0]); p.rect(0,-24.6,9,0.7);
-    p.F(SR[1]); p.ell(3,-20.4,19.4,3.6); p.F(SR[2]); p.poly([[-16.4,-20],[-6,-21.2],[12,-21.2],[22,-20],[20,-18.2],[3,-17.2],[-14,-18.2]]);
-    p.F(SR[3]); p.poly([[-14,-18.2],[3,-17.2],[20,-18.2],[18,-17.4],[3,-16.6],[-12,-17.4]]);
-    p.F(SX[1]); p.poly([[-12,-22.6],[3,-23.8],[18,-22.6],[20,-21.6],[3,-22.4],[-14,-21.6]]); p.F(SR[0]); p.rect(6,-23.8,10,0.8);
-    p.F(SR[2]); for(let x=-14;x<21;x+=3.2) p.rect(x,-20.6+Math.abs(x-3)*0.03,1.6,0.7); [[-2,-27],[4,-28],[8,-26]].forEach(([x,y])=>p.rect(x,y,1.4,0.7));
-    p.F(SR[3]); p.rect(-17,-20.6,1.4,1); p.rect(21.4,-20.4,1.4,1); p.F(SR[1]); p.rect(-18,-19.6,1,1.4);
+    p.F(M.hair[1]); p.poly([[-1.4,-17],[1,-17],[0.8,-10.4],[-1,-10]]); p.poly([[-8.6,-17],[-4,-17.4],[-4.6,-10],[-8,-11]]); p.F(M.hair[0]); p.rect(-7,-15,1.2,0.8); }
+    // chapéu de couro de vaqueiro sertanejo: copa redonda, aba curta dobrada pra cima na frente e atrás, costura, medalhão e barbicacho
+    const C=M.couro, CX=M.couroX;
+    if(!(P.vw>=0.5)){ p.F(C[3]); p.poly([[-2.6,-20],[-1.4,-20],[2,-3],[8,1.2],[7.6,2],[1,-2.4]]); } // barbicacho (tira no queixo)
+    p.F(C[1]); p.poly(dome(2.4,-21.4,10.6,11.4,0,180,14));
+    p.F(CX[2]); p.poly(dome(2.4,-21.4,10.6,11.4,110,180,6).concat([[-2,-21.4]])); p.F(C[2]); p.poly(dome(2.4,-21.4,10.6,11.4,140,180,4).concat([[-4.6,-21.4]]));
+    p.F(CX[0]); p.poly([[3,-31.6],[7.6,-30.2],[10.8,-25.6],[5.6,-28]]); p.F(C[0]); p.rect(4,-31.4,2.6,0.8);
+    p.F(C[3]); p.rect(2.2,-32.6,0.8,10); // vinco da copa
+    p.F(C[2]); p.poly([[-7.6,-25],[12.4,-25],[12.4,-22.2],[-7.6,-22.2]]); p.F(C[0]); for(let x=-6.6;x<12;x+=2.4) p.rect(x,-24,1.2,0.7); // faixa trançada
+    // aba: meia-lua levantada nas pontas (frente e trás), mais baixa no meio
+    p.F(C[3]); p.poly([[-16,-25.4],[-10,-21],[2,-19],[14,-20.6],[20.4,-25.6],[18.6,-26.2],[12.6,-23.2],[2,-22.4],[-8.4,-23.2],[-14,-26.4]]);
+    p.F(C[1]); p.poly([[-15.2,-25.2],[-9.6,-21.6],[2,-20],[13.6,-21.4],[19.4,-25.4],[18,-25.4],[12.2,-23.6],[2,-23],[-8,-23.8],[-13.6,-26]]);
+    p.F(CX[0]); p.poly([[13.6,-21.4],[19.4,-25.4],[18.6,-25.4],[13,-22.4]]); p.F(C[2]); p.poly([[-15.2,-25.2],[-9.6,-21.6],[-4,-20.6],[-9,-23.2]]);
+    p.F(C[0]); [[-9,-24],[-4,-22.2],[2,-21.4],[8,-22],[13,-24]].forEach(([x,y])=>p.rect(x,y,1.2,0.6)); // costura
+    p.F(M.buckle[2]); p.ell(13.6,-24.4,1.8,1.6); p.F(M.buckle[0]); p.ell(13.4,-24.8,0.9,0.7); // medalhão
   }
   function dirtFX(p,M,c,k){
     p.id(); const y=GROUND-1, x=c.x, s=[1,1.4,1,0.6][k-1]||0.5, up=[0,8,16,22][k-1]||22;
@@ -416,29 +534,48 @@ const AGRI=(function(){
     if(k>=2){ [[-8,-6],[6,-5],[14,-3]].forEach(([dx,dy])=>{ p.F(M.leaf[2]); p.rect(x+dx-0.4,y+dy,0.9,-dy); p.F(M.leaf[1]); p.ell(x+dx-2,y+dy-0.6,2,1.2,-0.5); p.ell(x+dx+2,y+dy-1.2,2,1.2,0.5); p.F(M.leaf[0]); p.rect(x+dx+1.4,y+dy-1.8,1,0.6); }); }
   }
   const cache=PIX.cache();
-  function frame(skin,anim,fi,step=5){
-    const K=PIX.getK(); if(!ANIMS[anim]) anim='idle'; const key=skin+anim+fi+step+'@'+K; if(cache.has(key)) return cache.get(key);
+  function frame(skin,anim,fi,step=5,modelo){
+    const MD=modOf(modelo), K=PIX.getK(); if(!ANIMS[anim]) anim='idle'; const key=skin+anim+fi+step+(MD==='enxada'?'':'|'+MD)+'@'+K; if(cache.has(key)) return cache.get(key);
     if(cache.size>600) cache.delete(cache.keys().next().value);
     const P=poseOf(anim,fi), M=mats(skin), sk=skeleton(P,BODY);
-    const d=sk.bDir, tip={x:sk.wrF.x+Math.cos(d)*HOE-Math.sin(d)*13,y:sk.wrF.y+Math.sin(d)*HOE+Math.cos(d)*13};
+    const d=sk.bDir, TL=Math.round(P.tool||0), fa=Math.atan2(sk.wrF.y-sk.elF.y,sk.wrF.x-sk.elF.x);
+    // ferramenta: 0 enxada · 1 foice (giant/lua = foice lunar) · 2 mãos livres (enxada nas costas) · 3 espantalho nas mãos
+    const pc=P.pump>=0.5?{x:sk.wrF.x+Math.cos(fa)*9,y:sk.wrF.y+Math.sin(fa)*9-2}:null, sb=TL===3?{x:sk.wrF.x+3,y:Math.min(GROUND-1,sk.wrF.y+30)}:null, gs=P.giant>=0.5?1.3:1;
+    const [tx,ty]=TIPOFF[MD];
+    const tip=TL===0?{x:sk.wrF.x+Math.cos(d)*tx-Math.sin(d)*ty,y:sk.wrF.y+Math.sin(d)*tx+Math.cos(d)*ty}
+      :TL===1?{x:sk.wrF.x+Math.cos(d)*(HOE-24)*gs-Math.sin(d)*21*gs,y:sk.wrF.y+Math.sin(d)*(HOE-24)*gs+Math.cos(d)*21*gs}
+      :pc?pc:sb?sb:{x:sk.wrF.x+Math.cos(fa)*8,y:sk.wrF.y+Math.sin(fa)*8};
     const parts=[
       {back:true, draw:(c,u)=>arm(pen(c,u),M,sk,false,P)},
       {back:true, draw:(c,u)=>leg(pen(c,u),M,sk,false,P)},
       {draw:(c,u)=>torso(pen(c,u),M,sk,P)},
       {draw:(c,u)=>leg(pen(c,u),M,sk,true,P)},
-      {draw:(c,u)=>face(pen(c,u),M,sk,P,{beard,front:hat,brow:2})},
-      {draw:(c,u)=>hoe(pen(c,u),M,sk.wrF,d,P)},
+      {draw:(c,u)=>face(pen(c,u),M,sk,P,{beard,front:hat,brow:2,backStyle:'grisalho'})},
     ];
+    if(TL>=2) parts.unshift({back:true,draw:(c,u)=>hoe(pen(c,u),M,sk.T(-4,-4),sk.a-Math.PI/2-0.22,P,true,MD)});
+    if(P.scare>=1.5) parts.unshift({draw:(c,u)=>scarecrow(pen(c,u),M,{x:AX+50,y:GROUND-1})});
+    if(TL===0) parts.push({draw:(c,u)=>hoe(pen(c,u),M,sk.wrF,d,P,false,MD)});
+    else if(TL===1) parts.push({draw:(c,u)=>sickle(pen(c,u),M,sk.wrF,d,P)});
+    else if(TL===3) parts.push({draw:(c,u)=>scarecrow(pen(c,u),M,sb)});
     if(P.two>=0.5) parts.push({back:true,draw:(c,u)=>fist(pen(c,u),M,sk.elB,sk.wrB,0)});
-    const kt=P.kick?MOVESET.kickTip(sk,P):null;
-    if(P.smear>=0.5) parts.push({noShade:true,smear:true,draw:(c,u)=>kt?MOVESET.kickSmear(pen(c,u),M,sk,P):smearArc(pen(c,u),M,sk.shF,tip,P.sa,P.smear>=2.5?22:15)});
+    const kt=P.kick?MOVESET.kickTip(sk,P):null, MS=(P.lua>=0.5||(TL===0&&MD==='enxada_lunar'))?Object.assign({},M,{trail:M.lua,smear:[M.lua[0],M.lua[1],M.lua[2],M.lua[3]]})
+      :(TL===0&&MD==='foice')?Object.assign({},M,{trail:M.brasa,smear:[M.brasa[0],M.brasa[1],M.brasa[2],M.brasa[3]]}):M;
+    if(P.smear>=0.5) parts.push({noShade:true,smear:true,draw:(c,u)=>kt?MOVESET.kickSmear(pen(c,u),M,sk,P):smearArc(pen(c,u),MS,sk.shF,tip,P.sa,(P.smear>=2.5?22:15)*(TL===1?gs:1))});
     parts.push({draw:(c,u)=>arm(pen(c,u),M,sk,true,P)});
+    if(pc) parts.push({draw:(c,u)=>pumpkin(pen(c,u),M,pc,8.6)});
+    if(P.seed>=0.5) parts.push({noShade:true,smear:true,draw:(c,u)=>cornSpray(pen(c,u),M,sk.wrF,Math.round(P.seed))});
     if(P.fx>=0.5) parts.push({noShade:true,smear:true,draw:(c,u)=>dirtFX(pen(c,u),M,tip,Math.round(P.fx))});
-    if(P.impact>=0.5) parts.push({noShade:true,smear:true,draw:(c,u)=>{ const p=pen(c,u); p.id(); star(p,kt||tip,P.impact>=2?16:11,M.smear[1],M.smear[0]); }});
-    const cv=compose({FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash>=0.5,rim:RIM}); if(step>=4) thick(cv);
+    if(P.impact>=0.5) parts.push({noShade:true,smear:true,draw:(c,u)=>{ const p=pen(c,u); p.id(); star(p,kt||tip,P.impact>=2?16:11,(P.lua>=0.5?M.lua:M.smear)[1],M.smear[0]); }});
+    const cv=compose({view:P,FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash>=0.5,rim:RIM}); if(step>=4) thick(cv);
     const sc=q=>({x:q.x*K,y:q.y*K});
     cv._tip=sc(tip); cv._hand=sc(sk.wrF); cv._mouth=sc(sk.H(16,-5)); cv._head=sc(sk.H(4.5,-33.6)); cv._hip=sc(sk.hip);
     cache.set(key,cv); return cv;
   }
-  return {FW,FH,GROUND,AX,SKINS,ANIMS,NAMES,poseOf,frame,mats};
+  /* Contrato do elenco (src/art/sprites.ts / elencoStore.ts): frameM(skin, modelo, anim, fi) = quadro com o modelo de arma equipado
+     (overrides do kit — foice lunar, mãos livres, espantalho — continuam valendo); armaIcon(modelo, px) = ícone desenhado pelo mesmo hoe(). */
+  function frameM(skin,modelo,anim,fi,step=5){ return frame(skin,anim,fi,step,modelo); }
+  function armaIcon(modelo,px=64){ const MD=modOf(modelo), M=mats('media');
+    return ARMAS_ICON.tool('agri|'+MD,M,(p,b,ang)=>hoe(p,M,b,ang,{},false,MD),px); }
+  MOVESET.cine(ANIMS.combo); MOVESET.cine(ANIMS.comboB); // combo 2.5D: quina na antecipação, 2 quadros de rastro, follow-through
+  return {FW,FH,GROUND,AX,SKINS,ANIMS,NAMES,MODELOS,poseOf,frame,frameM,armaIcon,mats};
 })();

@@ -3,6 +3,7 @@
 // Cenário em ART_EXP.LAPA (art-src/map/lapa.js, mesmo contrato do MAP). Ids das áreas (o cenário usa os mesmos):
 // central, municipal, catedral, lavradio, selaron, circo, boemia, santateresa, guimaraes, mirante, arcos.
 import type { MapDef } from './index';
+import type { MapaRedesenho } from './encontros';
 import { ZOMBIES, type ZombieId } from '../zombies';
 
 // Zumbis novos chegam aos poucos (arte/IA de outros agentes): só entram nas ondas os que já têm arte no bestiário.
@@ -11,7 +12,10 @@ const tem = (k: string): boolean => !!(ZOMBIES as Record<string, { art: string |
 const z = (k: string, sub?: ZombieId): ZombieId[] => (tem(k) ? [k as ZombieId] : sub ? [sub] : []);
 const onda = (...ks: (string | [string, ZombieId])[]): ZombieId[] => ks.flatMap((k) => (Array.isArray(k) ? z(k[0], k[1]) : z(k)));
 
-export const LAPA: MapDef = {
+/** um zumbi só (ladrão, elite): o próprio se tiver arte, senão o substituto */
+const z1 = (k: string, sub: ZombieId): ZombieId => z(k, sub)[0] ?? sub;
+
+export const LAPA: MapDef & MapaRedesenho = {
   id: 'lapa',
   nome: 'Lapa',
   desc: 'Rio de Janeiro: da Central do Brasil pela Cinelândia, pelo Lavradio e pela Escadaria Selarón, passando pelo Circo Voador e pela Lapa boêmia, subindo a Santa Teresa até o mirante e voltando aos Arcos. Estreia do Zumbi Malandro, de navalha e ginga. Mini boss A Passista no Circo Voador, chefe O Maquinista do Bonde nos Arcos da Lapa.',
@@ -35,12 +39,37 @@ export const LAPA: MapDef = {
     arcos: [onda(['maquinista', 'ascensorista'])],
   },
   arenaPos: { circo: [0.5, 0.85], arcos: [0.8] },
+  areaLen: { arcos: 1920 },
   semVasculhar: ['arcos'],
-  // Biscoito de polvilho e mate gelado da Lapa: ainda sem recurso próprio, entram como comida extra.
-  loot: {
-    porArena: { madeira: 2.6, sucata: 2.4, pano: 1.1, comida: 2, agua: 1.1, pecas: 0.9, gasolina: 0.9 },
-    vitoria: { madeira: 26, sucata: 16, pecas: 10, fragmento_lunar: 5, gasolina: 3, comida: 4 },
-    miniBoss: { pecas: 6, sucata: 12, remedio: 2, comida: 2, fragmento_lunar: 1 },
-    projeto: 0.18,
-  },
+
+  // ---------------- REDESENHO (DESIGN-MAPAS.md): 6 arenas + chefe, ~4,5 min. `ondas` acima fica só por compatibilidade. ----------------
+  ideia: 'O bonde de Santa Teresa voltou a rodar sozinho: na subida o squad luta EM CIMA do bonde em movimento (borda = queda e dano; zumbis saltam dos postes para dentro) e, nas ruas, o bonde cruza a arena numa faixa avisada. Derrube a horda do bonde.',
+  areasRota: ['central', 'lavradio', 'selaron', 'circo', 'boemia', 'santateresa', 'arcos'],
+  rota: [
+    { id: 'la1', area: 'central', tipo: 'horda', titulo: 'Central do Brasil',
+      ondas: [{ zumbis: onda('errante', 'malandro', 'corredor', 'cuspidor', 'errante') }, { zumbis: onda('blindado', 'errante', 'corredor', 'garcom', 'errante'), atraso: 1 }] },
+    { id: 'la2', area: 'lavradio', tipo: 'perseguicao', titulo: 'O malandro levou a carteira!', perseguicao: { ladrao: z1('malandro', 'corredor'), vida: 300, tempo: 22, premio: 'projeto' },
+      ondas: [{ zumbis: onda('malandro', 'grafiteiro', 'cuspidor', 'corredor', 'garcom') }] },
+    { id: 'la3', area: 'selaron', tipo: 'ninhos', titulo: 'Apague os glifos da escadaria!', ninhos: { n: 3, vida: 420, intervalo: 5, pool: onda('malandro', 'saltador', 'corredor', 'errante') },
+      ondas: [{ zumbis: onda('blindado', 'grafiteiro', 'saltador', 'cuspidor', 'malandro'), elite: 'veloz' }] },
+    { id: 'la4', area: 'circo', tipo: 'elite', titulo: 'A Passista no Circo Voador', elite: { id: z1('passista', 'vendedorfitas') },
+      ondas: [{ zumbis: onda('malandro', 'corredor', 'blindado', 'seresteiro', 'saltador') }] },
+    { id: 'la5', area: 'boemia', tipo: 'defender', titulo: 'Segure a porta do boteco!', defender: { alvo: 'barricada', vida: 1100 },
+      ondas: [{ zumbis: onda('malandro', 'malandro', 'blindado', 'garcom', 'cuspidor', 'seresteiro') }, { zumbis: onda('garcom', 'blindado', 'malandro', 'saltador', 'cuspidor', 'grafiteiro'), atraso: 1, elite: 'regenera' }] },
+    { id: 'la6', area: 'santateresa', tipo: 'perigo', titulo: 'Em cima do bonde!', gimmick: 'lapa_bonde', perigos: ['plataformaMovel', 'poste'],
+      ondas: [{ zumbis: onda('blindado', 'malandro', 'saltador', 'corredor', 'cuspidor', 'seresteiro'), lado: 'cima' }, { zumbis: onda('saltador', 'saltador', 'malandro', 'blindado', 'malandro', 'corredor'), atraso: 1, elite: 'furioso' }] },
+    { id: 'lac', area: 'arcos', pos: 0.8, tipo: 'chefe', titulo: 'O Maquinista do Bonde', ondas: [{ zumbis: [z1('maquinista', 'ascensorista')] }] },
+  ],
+  desafios: [
+    { id: 'la_bonde', nome: 'Desce no ponto: jogue 6 zumbis para fora do bonde ou no fio', tipo: 'usarGimmick', alvo: 6, premio: { fichas: 90 } },
+    { id: 'la_combo', nome: 'Roda de samba: combo de 30', tipo: 'comboMin', alvo: 30, premio: { fichas: 80, fragmento: 1 } },
+    { id: 'la_secretas', nome: 'Conhece a Lapa de cor: abra as 2 salas secretas', tipo: 'secretas', alvo: 2, premio: { fichas: 100, fragmento: 1 } },
+  ],
+  secretas: [
+    { id: 'la_s_santateresa', area: 'santateresa', pos: 0.2, abre: { char: 'chico', dica: 'Um telhado de casarão fica alto demais para subir. A vara de salto do agricultor alcança a janela.' },
+      bau: { fichas: 150, fragmento: 1 } },
+    { id: 'la_s_lavradio', area: 'lavradio', pos: 0.8, abre: { char: 'tonho', dica: 'A porta do antiquário foi pregada com tábuas de jacarandá. Um machado abre caminho.' },
+      arena: { tipo: 'horda', titulo: 'A gafieira escondida', ondas: [{ zumbis: onda('malandro', 'malandro', 'seresteiro', 'garcom', 'grafiteiro', 'saltador') }] },
+      bau: { fichas: 140, projeto: true } },
+  ],
 };

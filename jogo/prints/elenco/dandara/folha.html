@@ -1,0 +1,52 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Dandara folha</title>
+<style>html,body{margin:0;background:#2b2433}canvas{display:block}</style>
+<script src="../../../public/art/art-hub.js"></script>
+<script src="../../../public/art/art-exp.js"></script>
+</head><body><canvas id="c"></canvas>
+<script>
+// Folha de conferência visual da Dandara Fogueteira (rig FOGUETEIRA + kit DANDARA_KIT + FX dandara_*). ?p=1|2|3
+const pg=+(new URLSearchParams(location.search).get('p')||1);
+const H=window.ART_HUB, E=window.ART_EXP, F=H.FOGUETEIRA;
+const K=1.5, S=0.8, CW=Math.round(196*K*S), CH=Math.round(160*K*S), LW=170, W=LW+CW*10+10;
+const SPAWN={rojaoRel:2,buscape:2,plantar:3,airChuvinha:2,spFogos:4,spQuadrilha:3,spBalao:6};
+const P1=[['idle','media'],['*tons'],'fChute','fCotovelo','fEstalo','rojaoHold','rojaoRel','buscape','plantar','airChuvinha','traquePouso'];
+const P2=['rodinha','amarra','empurraBomba','jogaTras','fumaca','spFogos','spQuadrilha','spBalao'];
+const FXK=Object.keys(E.FX.N).filter(k=>k.startsWith('dandara_'));
+const rows=pg===1?P1:pg===2?P2:FXK;
+const c=document.getElementById('c'), g=c.getContext('2d');
+const RH=pg===3?150:CH+18;
+c.width=W; c.height=40+rows.length*RH;
+g.imageSmoothingEnabled=false; g.fillStyle='#2b2433'; g.fillRect(0,0,c.width,c.height);
+g.fillStyle='#ffe9a0'; g.font='bold 20px sans-serif';
+g.fillText('Dandara Fogueteira — folha '+pg+(pg===3?' (FX dandara_*, fx.js)':' (rig FOGUETEIRA, kit DANDARA_KIT)')+'  ·  borda vermelha = hit · laranja = fxAt · verde = spawn (dandara.ts) · + ciano = _tip',10,26);
+function cell(x,y,cv,ax,gy,border,lab,tip){
+  g.fillStyle='#3a3046'; g.fillRect(x,y,CW-4,CH-4);
+  g.fillStyle='#4e4060'; g.fillRect(x,y+Math.round(154*K*S)-2,CW-4,2);
+  g.drawImage(cv,x,y,cv.width*S,cv.height*S);
+  if(tip){ g.fillStyle='#4af0ff'; g.fillRect(x+tip.x*S-4,y+tip.y*S,9,1); g.fillRect(x+tip.x*S,y+tip.y*S-4,1,9); }
+  if(border){ g.strokeStyle=border; g.lineWidth=3; g.strokeRect(x+1.5,y+1.5,CW-7,CH-7); }
+  g.fillStyle='#d8d0e0'; g.font='12px monospace'; g.fillText(lab,x+4,y+CH+8);
+}
+H.PIX.setK(K); E.PIX.setK(K);
+rows.forEach((r,ri)=>{
+  const y=40+ri*RH;
+  if(pg===3){ const n=E.FX.N[r]; g.fillStyle='#ffe9a0'; g.font='bold 14px monospace'; g.fillText(r+' ('+n+')',8,y+20);
+    let x=LW; for(let i=0;i<n;i++){ const cv=E.FX.frame(r,i), A=E.FX.ANCHOR(r), s=Math.min(1,(RH-10)/cv.height,(CW*1.1)/cv.width);
+      g.fillStyle='#3a3046'; g.fillRect(x,y,Math.max(cv.width*s,40)+4,RH-6); g.drawImage(cv,x+2,y+2,cv.width*s,cv.height*s);
+      g.fillStyle=A.ground?'#7aff8a':'#4af0ff'; g.fillRect(x+2+A.ax*s-3,y+2+A.ay*s,7,1); g.fillRect(x+2+A.ax*s,y+2+A.ay*s-3,1,7);
+      x+=Math.max(cv.width*s,40)+10; }
+    return; }
+  if(r[0]==='*tons'){ g.fillStyle='#ffe9a0'; g.font='bold 14px monospace'; g.fillText('tons / base',8,y+20);
+    const L=[['idle',0,'media'],['idle',0,'escura'],['idle',0,'clara'],['guard',0,'media'],['walk',2,'media'],['run',3,'media'],['victory',5,'media'],['hurt',0,'media'],['jogaTras',3,'media'],['throw',4,'media']];
+    L.forEach(([a,i,sk],k)=>{ const cv=F.frame(sk,a,i); cell(LW+k*CW,y,cv,0,0,null,a+' '+i+' '+sk.slice(0,3)); }); return; }
+  const an=Array.isArray(r)?r[0]:r, sk=Array.isArray(r)?r[1]:'media', A=F.ANIMS[an];
+  g.fillStyle='#ffe9a0'; g.font='bold 14px monospace'; g.fillText(an,8,y+20); g.font='12px monospace'; g.fillStyle='#bfb4cc';
+  g.fillText((A?A.n:0)+' q'+(A&&A.kind?' · '+A.kind:''),8,y+38); if(A&&A.nome) g.fillText(A.nome.slice(0,20),8,y+54);
+  if(!A){ g.fillStyle='#ff5a5a'; g.fillText('FALTA',8,y+70); return; }
+  for(let i=0;i<A.n;i++){ const cv=F.frame(sk,an,i), hits=A.hits||{}, fx=A.fxAt||{};
+    const b=hits[i]?'#ff4a5a':fx[i]?'#ffa424':SPAWN[an]===i?'#5aff7a':null;
+    cell(LW+i*CW,y,cv,0,0,b,i+(fx[i]?' '+fx[i].replace('dandara_',''):''),cv._tip); }
+});
+document.title='OK '+c.width+'x'+c.height;
+</script></body></html>

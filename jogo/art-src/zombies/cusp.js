@@ -421,7 +421,7 @@ const CUSP=(function(){
       {noShade:true, draw:(c,u)=>drawSac(pen(c,u),M,sk,P,form,f)},
       {draw:(c,u)=>drawJaw(pen(c,u),M,sk,P)},
     ];
-    const cv=compose({FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]}); if(step>=4) heavyOutline(cv);
+    const cv=compose({view:P,FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]}); if(step>=4) heavyOutline(cv);
     const sc=q=>({x:q.x*K,y:q.y*K}), g=sacGeom(sk,P); cv._sac=sc(g.c); cv._mouth=sc(sk.mouth); cv._eye=sc(sk.eye); cv._sacR=g.rx*K;
     cache.set(key,cv); return cv;
   }

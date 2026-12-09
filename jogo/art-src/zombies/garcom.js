@@ -682,7 +682,7 @@ const GARCOM=(function(){
     parts.push({draw:(c,u)=>drawArm(c,u,M,sk,P,true,form)}, {draw:(c,u)=>drawTowel(c,u,M,sk,P)});
     if(P.tloose>=0.5) parts.push({draw:(c,u)=>{ const p=mkPen(c,u); drawTray(c,p,M,AX+P.tdx,GROUND-3-P.tdy,rad(P.tdr),0,form,{sx:P.tsx}); }});
     if(P.swirl>=0.5) parts.push({noShade:true, smear:true, noRim:true, draw:(c,u)=>drawSwirl(c,u,M,sk,P,true)});
-    let cv=compose({FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]}); if(step>=4) heavyOutline(cv);
+    let cv=compose({view:P,FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]}); if(step>=4) heavyOutline(cv);
     const t=P.turn; if(t<0.999) cv=turnCanvas(cv,t,K);
     const sc=q=>({x:q.x*K,y:q.y*K}); cv._eye=sc(sk.H(8.4,-10.4)); cv._mouth=sc(sk.H(10,-2)); cv._hand=sc(sk.wrF); cv._head=sc(sk.H(3,-13)); cv._handB=sc(sk.wrB); cv._tray=sc(sk.tc);
     cache.set(key,cv); if(cache.size>900) cache.delete(cache.keys().next().value);

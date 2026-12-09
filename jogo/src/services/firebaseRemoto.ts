@@ -1,4 +1,4 @@
-// Auth (e-mail/senha ou Google), leitura do próprio save e callables.
+// Auth (e-mail/senha ou Google) e o save do jogador em users/{uid}. O cliente grava o próprio save (rules checam dono e forma).
 // Com Firebase configurado não entra anônimo: sem usuário, a tela de login assume a sessão.
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
@@ -7,30 +7,31 @@ import {
   GoogleAuthProvider, onAuthStateChanged, setPersistence, signInWithEmailAndPassword, signInWithPopup,
   signInWithRedirect, signOut, type Auth, type User,
 } from 'firebase/auth';
-import { connectFirestoreEmulator, doc, getDoc, getFirestore, onSnapshot, type Firestore } from 'firebase/firestore';
-import { connectFunctionsEmulator, getFunctions, httpsCallable, type Functions } from 'firebase/functions';
-import { replaceState } from '../game/state';
-import { setRelogioPublico, type RelogioPublico } from '../game/worldClock';
+import { connectFirestoreEmulator, deleteDoc, doc, getDoc, getFirestore, serverTimestamp, setDoc, type Firestore } from 'firebase/firestore';
+import { definirOffsetServidor, esquecerOffsetServidor, relogioMedido } from './relogioServidor';
 import {
-  cancelarRedirectGoogle, codigoAuth, definirSessao, guardarErroAuth, marcarRedirectGoogle, mensagemAuth,
+  cancelarRedirectGoogle, codigoAuth, definirConta, definirSessao, guardarErroAuth, marcarRedirectGoogle, mensagemAuth,
 } from './authEstado';
 import { definirModoRemoto, instalarApi, type Account, type Api } from './api';
-import { registrarPedido, type RespostaRemota } from './intent';
 
 const env = import.meta.env;
 const EMULADOR = env.VITE_FIREBASE_EMULATORS === '1';
 
 let auth: Auth;
 let db: Firestore;
-let funcoes: Functions;
 let uid = '';
-const ouvintes: Array<() => void> = [];
+let gravando: Promise<void> = Promise.resolve();
+let pendente: unknown = null;
+let timer: ReturnType<typeof setTimeout> | null = null;
+let relogioTimer: ReturnType<typeof setInterval> | null = null;
+/** Mede o relógio do servidor de novo a cada tanto (deriva do relógio do aparelho). */
+const RELOGIO_PERIODO_MS = 10 * 60_000;
 
 const apiSemSessao: Api = {
   async account(): Promise<Account> { return { id: '', nome: 'Sobrevivente', anonimo: false }; },
   async loadSave() { return null; },
   async writeSave() { /* sem sessão não grava o save local por cima da conta */ },
-  async clearSave() { /* o reset da conta passa pela callable, com sessão */ },
+  async clearSave() { /* sem sessão não há save remoto */ },
 };
 
 function cfg() {
@@ -49,8 +50,67 @@ function exigirAuth(): Auth {
   return auth;
 }
 
-function soltarOuvintes(): void {
-  ouvintes.splice(0).forEach((f) => f());
+/** Grava o save no Firestore em fila (1 escrita por vez, a mais nova vence; junta rajadas de 400 ms). */
+function agendarGravacao(id: string, data: unknown): void {
+  pendente = JSON.parse(JSON.stringify(data));
+  if (timer) return;
+  timer = setTimeout(() => {
+    timer = null;
+    const dados = pendente as Record<string, unknown>;
+    pendente = null;
+    gravando = gravando.then(async () => {
+      if (uid !== id) return;
+      await setDoc(doc(db, 'users', id), comTempoServidor(dados));
+      if (!relogioMedido()) void medirRelogio(id); // conta nova: o doc acabou de nascer, já dá para medir
+    }).catch((e) => {
+      console.warn('[save] não gravou no Firestore', e);
+      // energia recusada pelas rules (relógio do aparelho fora): mede o servidor de novo para a próxima gravação acertar
+      if ((e as { code?: string })?.code === 'permission-denied') void medirRelogio(id);
+    });
+  }, 400);
+}
+
+/** A energia vai com `t` = serverTimestamp(): as rules conferem com request.time (o save já foi rebaseado em save()). */
+function comTempoServidor(dados: Record<string, unknown>): Record<string, unknown> {
+  const e = dados.energia as Record<string, unknown> | undefined;
+  return e && typeof e === 'object' ? { ...dados, energia: { ...e, t: serverTimestamp() } } : dados;
+}
+
+/**
+ * Offset servidor − aparelho: grava `relogio` = serverTimestamp() no próprio doc (merge, não toca no save) e lê de
+ * volta. Só com o doc existente (as rules validam o doc inteiro). Erros deixam o offset anterior.
+ */
+async function medirRelogio(id: string): Promise<void> {
+  const ref = doc(db, 'users', id);
+  try {
+    await gravando;
+    const snap0 = await getDoc(ref);
+    if (!snap0.exists() || uid !== id) return;
+    const t0 = Date.now();
+    await setDoc(ref, { relogio: serverTimestamp() }, { merge: true });
+    const t1 = Date.now();
+    const snap = await getDoc(ref);
+    const ts = snap.get('relogio') as { toMillis?: () => number } | undefined;
+    if (uid === id && ts?.toMillis) definirOffsetServidor(ts.toMillis() - (t0 + t1) / 2);
+  } catch (e) {
+    console.warn('[relogio] não mediu o servidor', e);
+  }
+}
+function ligarRelogio(id: string): void {
+  if (relogioTimer) clearInterval(relogioTimer);
+  relogioTimer = setInterval(() => { if (uid === id) void medirRelogio(id); }, RELOGIO_PERIODO_MS);
+}
+function desligarRelogio(): void {
+  if (relogioTimer) clearInterval(relogioTimer);
+  relogioTimer = null;
+  esquecerOffsetServidor();
+}
+
+/** Descarta escrita pendente (ao sair da conta). */
+function soltarGravacao(): void {
+  if (timer) clearTimeout(timer);
+  timer = null;
+  pendente = null;
 }
 
 function nomeDe(user: User): string {
@@ -60,8 +120,8 @@ function nomeDe(user: User): string {
 
 async function assumir(user: User): Promise<void> {
   if (user.isAnonymous) return;
-  if (uid === user.uid && ouvintes.length) return;
-  soltarOuvintes();
+  if (uid === user.uid) return;
+  soltarGravacao();
   const id = user.uid;
   uid = id;
   const nome = nomeDe(user);
@@ -69,30 +129,25 @@ async function assumir(user: User): Promise<void> {
     async account(): Promise<Account> { return { id, nome, anonimo: false }; },
     async loadSave() {
       const snap = await getDoc(doc(db, 'users', id));
+      if (snap.exists()) await medirRelogio(id); // a energia do save carregado já usa o relógio do servidor
       return snap.exists() ? snap.data() : null;
     },
-    async writeSave() { /* quem persiste economia é a Function */ },
-    async clearSave() { /* o reset vai pela callable `act` */ },
+    async writeSave(data) { agendarGravacao(id, data); },
+    async clearSave() {
+      soltarGravacao();
+      await gravando;
+      await deleteDoc(doc(db, 'users', id));
+    },
   });
-  registrarPedido(async (nomeFn, dados) => {
-    const fn = httpsCallable<Record<string, unknown>, RespostaRemota>(funcoes, nomeFn);
-    const res = await fn(dados);
-    return res.data;
-  });
-  ouvintes.push(onSnapshot(doc(db, 'users', id), (snap) => {
-    if (uid !== id) return;
-    if (snap.exists()) replaceState(snap.data(), { seMaisNovo: true });
-  }, () => {}));
-  ouvintes.push(onSnapshot(doc(db, 'world', 'clock'), (snap) => {
-    if (uid !== id) return;
-    if (snap.exists()) setRelogioPublico(snap.data() as RelogioPublico);
-  }, () => {}));
   definirSessao(true);
+  definirConta({ email: user.email ?? '', nome, google: user.providerData.some((p) => p.providerId === 'google.com') });
   definirModoRemoto(true);
+  ligarRelogio(id);
 }
 
 function semSessao(): void {
-  soltarOuvintes();
+  soltarGravacao();
+  desligarRelogio();
   uid = '';
   definirSessao(false);
   definirModoRemoto(false);
@@ -104,12 +159,10 @@ export async function ligarFirebase(): Promise<void> {
   auth = getAuth(app);
   auth.languageCode = 'pt';
   db = getFirestore(app);
-  funcoes = getFunctions(app, 'southamerica-east1');
 
   if (EMULADOR) {
     connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
     connectFirestoreEmulator(db, '127.0.0.1', 8080);
-    connectFunctionsEmulator(funcoes, '127.0.0.1', 5001);
   } else if (env.VITE_FIREBASE_APPCHECK_SITE_KEY) {
     initializeAppCheck(app, {
       provider: new ReCaptchaV3Provider(env.VITE_FIREBASE_APPCHECK_SITE_KEY),
@@ -135,8 +188,23 @@ export async function ligarFirebase(): Promise<void> {
   const atual = (redirectUser && !redirectUser.isAnonymous ? redirectUser : null)
     ?? (primeiro && !primeiro.isAnonymous ? primeiro : null);
 
-  if (atual) await assumir(atual);
+  if (atual && await contaAindaExiste(atual)) await assumir(atual);
   else semSessao();
+}
+
+/** A sessão guardada no aparelho pode ser de uma conta apagada ou desativada no Firebase: confere no servidor antes de entrar. */
+async function contaAindaExiste(user: User): Promise<boolean> {
+  try {
+    await user.reload();
+    return true;
+  } catch (e) {
+    const code = codigoAuth(e);
+    const morta = code === 'auth/user-not-found' || code === 'auth/user-disabled'
+      || code === 'auth/user-token-expired' || code === 'auth/invalid-user-token';
+    if (!morta) return true; // sem rede: segue com a sessão guardada
+    try { await signOut(exigirAuth()); } catch { /* a sessão já não vale */ }
+    return false;
+  }
 }
 
 /** Sessão anônima antiga não é conta. Sai antes do login real para não misturar o uid. */
@@ -183,10 +251,16 @@ export async function entrarComGoogle(): Promise<'popup' | 'redirect'> {
   }
 }
 
-/** Encerra a sessão no Firebase. Ouvintes saem antes do signOut, para o snapshot não regravar o jogo. */
+/** Encerra a sessão no Firebase. Espera a última gravação antes do signOut. */
 export async function sairConta(): Promise<void> {
-  soltarOuvintes();
+  if (timer && pendente && uid) {
+    const id = uid, dados = pendente as Record<string, unknown>;
+    soltarGravacao();
+    gravando = gravando.then(() => setDoc(doc(db, 'users', id), comTempoServidor(dados))).catch(() => {});
+  }
+  try { await gravando; } catch { /* segue saindo */ }
   uid = '';
+  desligarRelogio();
   try {
     if (auth) await signOut(auth);
   } finally {

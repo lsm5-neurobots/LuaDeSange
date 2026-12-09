@@ -1,6 +1,6 @@
 /* TWEEN — fonte de arte (editável). Build: npm run art */
 const TWEEN=(function(){
-  const DISCRETE={inhand:1,mouth:1,brow:1,smear:1,flash:1,whistle:1,impact:1,spit:1,air:1};
+  const DISCRETE={inhand:1,mouth:1,brow:1,smear:1,flash:1,whistle:1,impact:1,spit:1,air:1,vw:1};
   const ease=t=>t<0.5?2*t*t:1-Math.pow(-2*t+2,2)/2;           // ease-in-out quad
   function lerpVal(a,b,t,k){
     if(typeof a==='number' && typeof b==='number') return DISCRETE[k]?(t<0.5?a:b):a+(b-a)*t;

@@ -3,10 +3,10 @@ const BAU=(function(){
   const {rad,mkPen,compose,P2,mix}=PIX;
   const FW=76, FH=70, GY=62, AX=38;
   const TIPOS={
-    comum:{nome:'Baú comum', cor:'#b9b0a0', chave:'chave_comum', preco:'20 moedas', loot:['Sucata ×3–6','Moedas 10–25','Comida enlatada','Chance 10%: peça de arma comum']},
-    medico:{nome:'Baú médico', cor:'#e85a5a', chave:'chave_medica', preco:'35 moedas', loot:['Kit curativo ×1–2','Atadura ×2–4','Antídoto (veneno do Cuspidor)','Chance 15%: seringa de adrenalina']},
-    militar:{nome:'Baú militar', cor:'#7a9a4a', chave:'chave_militar', preco:'50 moedas', loot:['Munição/peças ×4–8','Colete leve','Granada de efeito','Chance 12%: bastão de alumínio (raro)']},
-    raro:{nome:'Baú raro', cor:'#c8323a', chave:'chave_rara', preco:'só cai (não compra)', loot:['Moedas 80–150','Item lunar garantido','Cristal da Lua de Sangue','Chance 5%: bastão da Lua de Sangue']},
+    comum:{nome:'Baú comum', cor:'#b9b0a0', loot:['Sucata ×3–6','Moedas 10–25','Comida enlatada','Chance 10%: peça de arma comum']},
+    medico:{nome:'Baú médico', cor:'#e85a5a', loot:['Kit curativo ×1–2','Atadura ×2–4','Antídoto (veneno do Cuspidor)','Chance 15%: seringa de adrenalina']},
+    militar:{nome:'Baú militar', cor:'#7a9a4a', loot:['Munição/peças ×4–8','Colete leve','Granada de efeito','Chance 12%: bastão de alumínio (raro)']},
+    raro:{nome:'Baú raro', cor:'#c8323a', loot:['Moedas 80–150','Item lunar garantido','Cristal da Lua de Sangue','Chance 5%: bastão da Lua de Sangue']},
   };
   const FX={comum:['#fff4c0','#ffd24a'],medico:['#ffe0e0','#ff7a7a'],militar:['#f2ffc0','#b8e060'],raro:['#ffd0f0','#ff4a8a']};
   function mats(t){
@@ -210,19 +210,5 @@ const BAU=(function(){
     cache.set(key,cv); return cv;
   }
   function ANCHOR(tipo){ const K=PIX.getK(); return {ax:AX*K, gy:GY*K}; }
-  const kcache=new Map();
-  function chave(tipo,step=5){
-    const key=tipo+step; if(kcache.has(key)) return kcache.get(key);
-    const M=mats(tipo), K0=PIX.getK(); PIX.setK(1);
-    const metal=tipo==='raro'?M.band:tipo==='comum'?M.lock:tipo==='medico'?M.wood:M.lock;
-    const cv=compose({FW:28,FH:28,GROUND:40,M:Object.assign({},M,{metal}),step,rim:'#a9c8f0',parts:[{draw:(c,u)=>{ const p=mkPen(c,u); p.xf(-Math.PI/4,9,19);
-      p.F(metal[1]); p.ell(0,0,5.4,5.4); p.F(M.dark[1]); p.ell(0,0,2.2,2.2);
-      p.F(metal[1]); p.rect(4,-1.4,16,2.8); p.rect(14,1,2.4,4); p.rect(18,1,2.4,3);
-      if(tipo==='medico'){ p.F(M.band[1]); p.rect(-1,-4,2,8); p.rect(-4,-1,8,2); }
-      if(tipo==='militar'){ p.F(M.band[1]); p.rect(6,-1.4,4,2.8); }
-      if(tipo==='raro'){ p.F(M.lock[1]); p.ell(0,0,1.8,1.8); }
-      p.id(); }}]});
-    PIX.setK(K0); kcache.set(key,cv); return cv;
-  }
-  return {TIPOS,frame,ANCHOR,chave,mats,FW,FH,GY,AX};
+  return {TIPOS,frame,ANCHOR,mats,FW,FH,GY,AX};
 })();

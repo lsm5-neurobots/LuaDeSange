@@ -34,3 +34,10 @@ referencias/**/*.webp
 __pycache__/
 *.pyc
 sh.exe.stackdump
+
+# vídeos de referência (pesados)
+referencias/**/*.mp4
+
+# trabalho do prompt padrão CI (renders, logs, pacotes do crítico)
+jogo/trabalho/
+jogo/public/_prev/

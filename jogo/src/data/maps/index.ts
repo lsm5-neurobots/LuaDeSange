@@ -1,6 +1,6 @@
 // Registro de mapas. Mapa novo = arquivo novo + entrada em MAPS.
-import type { Bag } from '../resources';
 import type { ZombieId } from '../zombies';
+import type { MapaRedesenho } from './encontros';
 import { MARCO_ZERO } from './marcoZero';
 import { LAPA } from './lapa';
 import { OLINDA } from './olinda';
@@ -9,7 +9,8 @@ import { VEROPESO } from './ver-o-peso';
 import { AMAZONIA } from './amazonia';
 import { PANTANAL } from './pantanal';
 
-export interface MapDef {
+/** Com `rota` (MapaRedesenho), a expedição usa as arenas da rota e as áreas de `areasRota` (motor: expedition/encontros). */
+export interface MapDef extends Partial<MapaRedesenho> {
   id: string;
   nome: string;
   desc: string;
@@ -23,8 +24,10 @@ export interface MapDef {
   /** id da área → lista de ondas (cada onda = lista de zumbis) */
   ondas: Record<string, ZombieId[][]>;
   arenaPos?: Record<string, number[]>;
+  /** comprimento (px lógicos = DEF.len × 3 do cenário) das áreas fora do padrão 2304; usado pelas escaramuças no simulador */
+  areaLen?: Record<string, number>;
   semVasculhar?: string[];
-  loot: { porArena: Bag; vitoria: Bag; miniBoss: Bag; projeto: number };
+  // loot (fichas, fragmentos, chance de projeto) fica em data/balance.ts → LOOT_MAPA / lootMapa(id)
 }
 
 export const MAPS: Record<string, MapDef> = {

@@ -524,7 +524,7 @@ const TUIUIU=(function(){
       {draw:(c,u)=>drawJaw(c,u,M,sk,P,form)},
       {draw:(c,u)=>drawHead(c,u,M,sk,P,form)},
       {draw:(c,u)=>drawWing(c,u,M,sk,P,true,form)});
-    const cv=compose({FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]}); if(step>=4) heavyOutline(cv);
+    const cv=compose({view:P,FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]}); if(step>=4) heavyOutline(cv);
     const sc=q=>({x:(OX+q.x*SC)*K,y:(OY+q.y*SC)*K});
     cv._eye=sc(sk.H(1.8,-3.1)); cv._mouth=sc(sk.H(14,1)); cv._hand=sc(sk.H(35,-0.6)); cv._head=sc(sk.H(1.6,-2.2)); cv._beak=cv._hand; cv._pouch=sc(lerp(sk.n0,sk.n1,0.35));
     cache.set(key,cv); if(cache.size>900) cache.delete(cache.keys().next().value);

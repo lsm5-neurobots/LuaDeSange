@@ -1,5 +1,6 @@
 // Coletáveis físicos: saltam de zumbis/objetos/baús, quicam, brilham e voam até o lutador mais perto.
 import { RESOURCES, type Bag, type ResId } from '../data/resources';
+import { LUA_LOOT_MUL, lootMapa } from '../data/balance';
 import { aliveF, clampY, rnd, spawnFx, type World } from './world';
 
 export function dropItem(w: World, id: string, n: number, x: number, y: number, spread = 1): void {
@@ -11,9 +12,9 @@ export function dropItem(w: World, id: string, n: number, x: number, y: number, 
 
 /** Sorteia o loot da arena quando a onda nasce; cada abate solta uma parte junto do corpo. */
 export function rollArenaLoot(w: World, nZumbis: number, mult = 1): void {
-  const m = mult * (1 + w.ai * 0.06) * w.cfg.bonus.loot * (w.mode === 'lua' ? 1.5 : 1);
+  const m = mult * (1 + w.ai * 0.06) * w.cfg.bonus.loot * (w.mode === 'lua' ? LUA_LOOT_MUL : 1);
   const b: Bag = {};
-  for (const [r, v] of Object.entries(w.map.loot.porArena)) { const q = Math.floor((v ?? 0) * m * (0.6 + rnd() * 0.8)); if (q > 0) b[r as ResId] = q; }
+  for (const [r, v] of Object.entries(lootMapa(w.map.id).porArena)) { const q = Math.floor((v ?? 0) * m * (0.6 + rnd() * 0.8)); if (q > 0) b[r as ResId] = q; }
   w.arenaLoot = b; w.arenaKillsLeft = Math.max(1, nZumbis);
 }
 
@@ -43,7 +44,7 @@ export function flushArenaLoot(w: World): void {
   w.arenaLoot = undefined;
 }
 
-const nome = (id: string) => (id in RESOURCES ? RESOURCES[id as ResId].nome.toLowerCase() : id);
+const nome = (id: string) => (id in RESOURCES ? RESOURCES[id as ResId].curto : id);
 
 export function updatePickups(w: World, dt: number): void {
   for (const it of w.items) {

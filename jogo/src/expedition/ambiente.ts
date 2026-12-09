@@ -1,16 +1,23 @@
-// Dia, clima e Lua de Sangue na expedição: lê o relógio do mundo (worldClock), troca o céu/luz do cenário,
-// liga as camadas de clima (art-src/shared/clima.js) e vira modo 'lua' quando a janela nasce no meio da corrida.
+// Dia, clima e Lua de Sangue na expedição: lê o relógio local do mundo (worldClock), troca o céu/luz do cenário e
+// liga as camadas de clima (art-src/shared/clima.js). Lua de Sangue (LUA-01) é decidida UMA vez, na partida
+// (cfg.lua = expedição iniciada entre 18h e 0h locais): o mapa inteiro fica em modo 'lua' até o fim, sem trocar no meio;
+// fora dela o céu segue o ciclo do dia normal (e nunca vira 'lua' no meio da corrida).
 import {
-  CLIMA_EFEITO, CLIMA_NOME, PHASE_NOME, ambienteAt, fmtClock, fmtCountdown, fmtWorldHour, nextBloodMoon, serverNow, textoContagemLua, type Ambiente,
+  CLIMA_EFEITO, CLIMA_NOME, LUA_HORA_INICIO, PHASE_NOME, agora, ambienteAt, fmtCountdown, fmtWorldHour, luaDeSangueStatus, type Ambiente,
 } from '../game/worldClock';
+import { FORMA_CHANCE, LUA_LOOT_MUL, LUA_XP_MUL } from '../data/balance';
 import { RS, type World } from './world';
 
 /** Monta o ambiente na criação do mundo (antes do pré-aquecimento dos tiles). */
 export function initAmbiente(w: World): void {
-  const amb = ambienteAt(serverNow(), w.cfg.mapId);
+  const amb = ambienteAt(agora(), w.cfg.mapId);
   w.amb = amb;
-  w.mode = w.cfg.lua || amb.lua ? 'lua' : amb.ceu;
-  if (w.mode === 'lua') w.cfg.lua = true;
+  w.mode = w.cfg.lua ? 'lua' : amb.ceu;
+  if (w.cfg.lua) {
+    const L = FORMA_CHANCE.lua, pc = (v: number) => Math.round(v * 100) + '%';
+    w.log(`<b>Lua de Sangue</b> (expedição iniciada entre ${LUA_HORA_INICIO}h e 0h): enluarados ${pc(L.enluarado)} · plenilunares ${pc(L.plenilunar)}, `
+      + `chefes entram em fúria mais cedo · +${pc(LUA_XP_MUL - 1)} XP e +${pc(LUA_LOOT_MUL - 1)} loot.`);
+  }
   w.MAP.setLight?.(w.mode, true);
   const C = (w.A as any).CLIMA;
   if (C) {
@@ -36,20 +43,14 @@ function onBolt(w: World, px: number): void {
 }
 
 let acc = 0;
-/** Chamado a cada quadro com o dt REAL (s): de segundo em segundo confere o relógio. */
+/** Chamado a cada quadro com o dt REAL (s): de segundo em segundo confere o relógio (fase do dia e clima). */
 export function tickAmbiente(w: World, dt: number): void {
   acc += dt;
   if (acc < 1) return;
   acc = 0;
-  const amb = ambienteAt(serverNow(), w.cfg.mapId), prev = w.amb;
+  const amb = ambienteAt(agora(), w.cfg.mapId), prev = w.amb;
   w.amb = amb;
-  if (amb.lua && w.mode !== 'lua') { // a Lua de Sangue nasceu no meio da expedição (LUA-04)
-    w.mode = 'lua'; w.cfg.lua = true;
-    w.MAP.setLight?.('lua');
-    w.banner('A LUA DE SANGUE NASCEU', 3, 'fail');
-    w.log('<b>A Lua de Sangue nasceu</b>: zumbis enluarados e plenilunares, mais loot. O abrigo vai ser atacado.');
-    w.shake = Math.max(w.shake, 0.3);
-  } else if (w.mode !== 'lua' && amb.ceu !== w.mode) { // troca de fase do dia
+  if (!w.cfg.lua && amb.ceu !== w.mode) { // troca de fase do dia (a Lua de Sangue não nasce no meio: LUA-01)
     w.mode = amb.ceu;
     w.MAP.setLight?.(w.mode);
   }
@@ -61,11 +62,12 @@ export function tickAmbiente(w: World, dt: number): void {
   }
 }
 
-/** Chip do HUD da expedição: hora, período, clima e contagem da Lua de Sangue. */
+/** Chip do HUD da expedição: hora, período, clima e Lua de Sangue (desta corrida, ou quando a próxima nasce). */
 export function ambienteHud(w: World): { html: string; lua: boolean; warn: boolean } {
-  const now = serverNow(), amb: Ambiente = w.amb ?? ambienteAt(now, w.cfg.mapId), j = nextBloodMoon(now);
-  const ativa = now >= j.inicio;
-  const moon = textoContagemLua(now) ?? (ativa ? `<b>LUA DE SANGUE</b> · ${fmtClock(j.fim - now)}` : `Lua de Sangue em <b>${fmtCountdown(j.inicio - now)}</b>`);
-  const ceu = w.mode === 'lua' ? 'Lua de Sangue' : PHASE_NOME[amb.fase];
-  return { html: `<span class="xp-hora">${fmtWorldHour(now)} · ${ceu} · ${CLIMA_NOME[amb.clima]}</span><span class="xp-lua">${moon}</span>`, lua: ativa, warn: !ativa && j.inicio - now < 10 * 60_000 };
+  const now = agora(), amb: Ambiente = w.amb ?? ambienteAt(now, w.cfg.mapId), st = luaDeSangueStatus(now);
+  if (w.cfg.lua) {
+    return { html: `<span class="xp-hora">Noite de Lua de Sangue · ${CLIMA_NOME[amb.clima]}</span><span class="xp-lua"><b>LUA DE SANGUE</b> · mais variações</span>`, lua: true, warn: false };
+  }
+  const moon = st.ativa ? `Lua de Sangue <b>no céu</b> · próxima expedição` : `Lua de Sangue às ${LUA_HORA_INICIO}h · <b>${fmtCountdown(st.faltaMs)}</b>`;
+  return { html: `<span class="xp-hora">${fmtWorldHour(now)} · ${PHASE_NOME[amb.fase]} · ${CLIMA_NOME[amb.clima]}</span><span class="xp-lua">${moon}</span>`, lua: false, warn: st.ativa || st.faltaMs < 10 * 60_000 };
 }

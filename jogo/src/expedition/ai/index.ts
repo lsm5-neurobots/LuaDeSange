@@ -3,7 +3,8 @@
 import type { ZombieDef } from '../../data/zombies';
 import { clampY, setAnim, stepAnim, targetOf, type Fighter, type World, type Zombie } from '../world';
 import { killZ, knock, bloodOf, damageZ } from '../combat';
-import { releaseZ, thrownHits } from '../moveset';
+import { releaseZ } from '../moveset';
+import { stepAirZ } from '../ci';
 import { spawnFx, animFrac } from '../world';
 import { errante } from './errante';
 import { tacticalChase, onHurtEnd } from './tactics';
@@ -76,6 +77,7 @@ export function aiOf(K: ZombieDef): ZombieAI {
 export function updateZombie(w: World, z: Zombie, dt: number): void {
   if (z.dead) {
     z.deadT += dt;
+    if (z.hold || z.hidden) { z.hold = false; z.hidden = false; } // morreu segurando um quadro (ex.: ariranha submersa): a morte precisa tocar, senão o corpo trava o fim da arena
     if (z.anim === 'death') { stepAnim(z, z.K.F.ANIMS.death, dt); if (z.done && z.deathEnd == null) z.deathEnd = z.deadT; }
     if (z.dv) { z.x += z.dv * dt; z.dv *= Math.pow(0.02, dt); }
     if (z.z > 0) { z.vzD = (z.vzD || 0) - 420 * dt; z.z = Math.max(0, z.z + z.vzD * dt); }
@@ -87,22 +89,7 @@ export function updateZombie(w: World, z: Zombie, dt: number): void {
     stepAnim(z, z.K.F.ANIMS[z.anim], dt);
     return;
   }
-  if (z.air) {
-    const a = z.air;
-    z.z += a.vz * dt; a.vz -= 420 * dt; z.x += a.vx * dt; a.spin += dt;
-    if (z.K.F.ANIMS.tumble) { if (z.anim !== 'tumble') setAnim(z, 'tumble'); stepAnim(z, z.K.F.ANIMS.tumble, dt); } // voando: esperneia girando
-    thrownHits(w, z); // arremessado: derruba quem estiver no caminho
-    z.x = Math.max(w.cam + 16, Math.min(w.cam + w.W - 16, z.x));
-    if (z.z <= 0 && a.vz < 0) {
-      z.z = 0;
-      if (Math.abs(a.vz) > 120 && !a.bounced) { a.vz = -a.vz * 0.3; a.bounced = true; w.shake = Math.max(w.shake, a.thrown ? 0.14 : 0.06); w.A.GORE.stain(z.x, z.y, 6, bloodOf(w, z)); spawnFx(w, 'dust', z.x, z.y, (Math.sign(a.vx) || 1) as 1 | -1); }
-      else {
-        const th = a as any; z.air = null; z.z = 0;
-        if (th.thrown && th.dmg && z.hp > 0) damageZ(w, z, th.dmg * 0.6, 3, th.by); // arremessado: o chão também bate
-        if (z.dead) return;
-        if (z.hp <= 0) killZ(w, z); else knock(w, z, Math.sign(a.vx) || 1);
-      }
-    }
+  if (z.air) { stepAirZ(w, z, dt); // voo: gravidade/juggle, borda, quique, boliche (expedition/ci.ts)
     return;
   }
   const AI = aiOf(z.K), A = z.K.F.ANIMS;
@@ -117,10 +104,14 @@ export function updateZombie(w: World, z: Zombie, dt: number): void {
     chase: (spd, stop) => tacticalChase(w, z, V, dt, spd * hk, stop, () => c.step()),
   };
   if (z.state === 'boom') { c.step(true); if (z.done) { z.dead = true; z.deadT = 0.6; } return; }
+  if (z.state === 'down' && !z.down) { z.state = AI.rest; setAnim(z, 'walk'); } // voltou do 'hurt' (z.prev) pra um 'down' que já levantou
   if (z.state === 'down') {
+    // caiu no meio de um estado que segura o quadro (mergulho da ariranha, recarga...): sem soltar, o getup nunca
+    // termina e o zumbi fica caído (e escondido) pra sempre, travando o "limpe a área"
+    if (z.hold || z.hidden) { z.hold = false; z.hidden = false; w.warns = w.warns.filter((t) => t.owner !== z); }
     const d = z.down!;
     d.t += dt;
-    if (d.t < 0.3) z.x += d.dir * 70 * dt;
+    if (d.t < 0.3) z.x += d.dir * ((d as any).v ?? 70) * dt; // mandado longe rola mais
     z.x = Math.max(w.cam + 20, Math.min(w.cam + w.W - 20, z.x));
     if (z.anim === 'fall') stepAnim(z, A.fall, dt);
     if (d.t >= 1.15 && A.getup && z.anim !== 'getup') setAnim(z, 'getup');
@@ -131,6 +122,7 @@ export function updateZombie(w: World, z: Zombie, dt: number): void {
   if (!z.boss) { if (z.x > w.cam + w.W - 14) z.x -= 40 * dt; if (z.x < w.cam + 14) z.x += 40 * dt; }
   if (z.stun > 0 && z.state !== 'hurt') { z.stun -= dt; z.anim = 'hurt'; z.fi = Math.min(2, A.hurt.n - 1); return; }
   if (z.state === 'hurt') {
+    if (z.hold) z.hold = false; // idem: apanhou segurando um quadro
     c.step();
     if (z.done) {
       onHurtEnd(z);
@@ -139,6 +131,7 @@ export function updateZombie(w: World, z: Zombie, dt: number): void {
     }
     return;
   }
+  if (z.ctrl && z.ctrl(w, z, dt)) return; // encontros: mira no alvo (defender), ladrão fugindo, fuga do resgate
   z.cd = Math.max(0, z.cd - dt * hk);
   AI.update(c);
   if (z.state === 'attack' && !z.air) { const AA = A[z.anim]; z.z = AA?.z ? w.A.TWEEN.track(AA.z, z.fi, animFrac(z, AA), 0) : 0; } // golpes com pulo

@@ -83,7 +83,7 @@ function make(o){
     set(clima,m,instant){ this.clima=PRESET[clima]?clima:'limpo'; tgt=PRESET[this.clima]; mode=m||mode; tone=toneOf(mode);
       if(instant||INSTANT){ Object.assign(cur,tgt); wet=tgt.chuva>0?1:0; } },
     get wet(){ return wet; }, get flash(){ return flash; }, get params(){ return cur; },
-    update(dt){ dt=Math.min(.1,dt||0); for(const p of ['chuva','nuvem','nevoa','raio']) cur[p]+=(tgt[p]-cur[p])*Math.min(1,dt*1.1); // troca em ~3 s (CLM-04)
+    update(dt){ dt=Math.max(0,Math.min(.1,dt||0)); /* dt<0 fazia o flash crescer (tela lavada) */ for(const p of ['chuva','nuvem','nevoa','raio']) cur[p]+=(tgt[p]-cur[p])*Math.min(1,dt*1.1); // troca em ~3 s (CLM-04)
       // CLM-06: molha em ~90 s, seca em ~50 s
       wet=clamp(wet+(cur.chuva>.15?dt/90:-dt/50),0,1);
       flash=Math.max(0,flash-dt*4.5); if(flick>0){ flick-=dt; if(flick<=0) flash=Math.max(flash,.6); }
@@ -118,14 +118,14 @@ function make(o){
       g.restore(); },
     /** por cima de tudo: chuva em 2 planos, neblina em faixas, véu das nuvens e flash do relâmpago */
     front(g,cam,t){ const T=TONE[tone], camPx=(cam||0)*RS; t=t||0; g.save(); g.setTransform(1,0,0,1,0,0);
-      if(cur.nevoa>.02&&mode!=='lua'){ const bands=[[HZ-90,.6,.4,1],[HZ+40,1,.75,2],[H-130,1.4,.6,3]];
+      if(cur.nevoa>.02&&mode!=='lua'){ const fogOnly=cur.nevoa>.5, bands=fogOnly?[[HZ-90,.6,.4,1],[HZ+40,1,.75,2],[H-130,1.4,.6,3]]:[[HZ-90,.6,.4,1]]; // M13: na chuva a névoa fica só no fundo (não acinzenta quem luta)
         for(const [y,par,al,sd] of bands){ const fb=fogBand(tone,1600,150,sd), off=((Math.round(camPx*par*.6+t*(10+sd*5)))%1600+1600)%1600; g.globalAlpha=cur.nevoa*al; g.drawImage(fb,-off,y); if(1600-off<W) g.drawImage(fb,1600-off,y); }
-        g.globalAlpha=cur.nevoa*.16; g.fillStyle=T.nevoa; g.fillRect(0,0,W,H); }
-      if(cur.nuvem>.02&&mode!=='lua'){ g.globalAlpha=1; g.fillStyle=T.veu+(cur.nuvem*(tone==='dia'?.2:.12)).toFixed(3)+')'; g.fillRect(0,0,W,H); }
+        if(fogOnly){ g.globalAlpha=cur.nevoa*.16; g.fillStyle=T.nevoa; g.fillRect(0,0,W,H); } }
+      if(cur.nuvem>.02&&mode!=='lua'){ g.globalAlpha=1; g.fillStyle=T.veu+(cur.nuvem*(tone==='dia'?.2:.06)).toFixed(3)+')'; g.fillRect(0,0,W,H); }
       if(cur.chuva>.02){ const far=rainTile(tone,0), near=rainTile(tone,1);
         const lay=(cv,sp,dx,al)=>{ const ox=((Math.round(dx+camPx*.15+t*sp*.28))%cv.width+cv.width)%cv.width, oy=((Math.round(t*sp))%cv.height+cv.height)%cv.height; g.globalAlpha=al;
           for(let y=oy-cv.height;y<H;y+=cv.height) for(let x=-ox;x<W;x+=cv.width) g.drawImage(cv,x,y); };
-        lay(far,560,0,Math.min(1,cur.chuva*1.2)*.7); lay(near,940,0,Math.min(1,cur.chuva*1.3)*.85); if(cur.chuva>.75) lay(near,1020,240,(cur.chuva-.75)*3.2*.8); }
+        lay(far,560,0,Math.min(1,cur.chuva*1.2)*.45); lay(near,940,0,Math.min(1,cur.chuva*1.3)*.7); if(cur.chuva>.75) lay(near,1020,240,(cur.chuva-.75)*3.2*.8); }
       if(flash>.01){ g.globalAlpha=1; g.globalCompositeOperation='lighter'; g.fillStyle=`rgba(200,210,255,${(flash*(reduz?.12:.5)).toFixed(3)})`; g.fillRect(0,0,W,H); }
       g.restore(); },
   };

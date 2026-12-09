@@ -83,7 +83,7 @@ const ACOU=(function(){
       {aFs:58,aFe:48,cl:-2,flip:1,lean:22,head:4,hx:10,stuck:1,lFh:34,lFk:12,lBh:-32,lBk:-40,aBs:52,aBe:34,drop:7},
       {aFs:40,aFe:70,cl:-40,flip:1,lean:4,head:-2,hx:6,lFh:24,lBh:-20,lBk:-22,aBs:10,aBe:20,drop:3},
       {aFs:30,aFe:90,cl:60,flip:1,lean:4,head:2,hx:2,drop:4}][i]},
-    hook:{nome:'Gancho de corrente',n:8,throwAt:3,dur:i=>[150,130,130,80,200,180,160,150][i],pose:i=>[
+    hook:{nome:'Gancho de corrente',n:8,throwAt:3,tele:[0,1,2],dur:i=>[150,130,130,80,200,180,160,150][i],pose:i=>[
       {aBs:-30,aBe:-40,lean:-4,head:0,hm:0,bf:1},
       {aBs:150,aBe:170,lean:-8,head:-8,hm:1,hk:0.1,bf:1,lBh:-16},
       {aBs:160,aBe:190,lean:-10,head:-10,hm:1,hk:0.6,bf:1,lBh:-16},
@@ -537,7 +537,11 @@ const ACOU=(function(){
     if(P.impact){ const bx=sk.wrF.x+C(sk.cDir)*60; add({noShade:true,smear:true,noRim:true},p=>drawImpact(p,M,anim==='death'?sk.hip.x-40:bx)); }
     if(P.spark) add({noShade:true,noRim:true},p=>drawSpark(p,M,lerp(sk.wrB,sk.wrF,0.5)));
     if(P.steam>0.5) add({noShade:true,noRim:true},p=>drawSteam(p,M,sk,P));
-    const cv=compose({FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]});
+    // telegrafia legível: nos quadros de aviso (warn/tele) o recorte vira brasa e o olho solta um brilho em cruz
+    const A_=ANIMS[anim], tl=!Pov&&A_&&(A_.warn||A_.tele)?(A_.warn||A_.tele).indexOf(fi):-1;
+    if(tl>=0) add({noShade:true,noRim:true,smear:true},p=>{ p.id(); const e=sk.eye, r=tl===0?11:tl%2?7:9; p.F('#ff3a24'); p.poly([[e.x-r,e.y],[e.x,e.y-1.6],[e.x+r,e.y],[e.x,e.y+1.6]]); p.poly([[e.x,e.y-r*0.8],[e.x+1.6,e.y],[e.x,e.y+r*0.8],[e.x-1.6,e.y]]);
+      p.F('#fff4c8'); p.poly([[e.x-r*0.6,e.y],[e.x,e.y-0.8],[e.x+r*0.6,e.y],[e.x,e.y+0.8]]); p.poly([[e.x,e.y-r*0.5],[e.x+0.8,e.y],[e.x,e.y+r*0.5],[e.x-0.8,e.y]]); p.circle(e,1.4); });
+    const cv=compose({view:P,FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:tl>=0?'#ff6a3a':RIM[form]});
     if(step>=4 && !P.flash) heavyBase(cv);
     const sc=q=>({x:q.x*K,y:q.y*K});
     const bladeTip={x:sk.wrF.x+C(sk.cDir)*86, y:sk.wrF.y+S(sk.cDir)*86};

@@ -325,7 +325,7 @@ const RAS=(function(){
     ];
     if(P.smear) parts.push({noShade:true, smear:true, draw:(c,u)=>drawSmear(pen(c,u),M,sk)});
     parts.push({draw:(c,u)=>drawArm(pen(c,u),M,sk,sk.shF,sk.elF,sk.wrF,P.oF,P.pF,true,form)});
-    const cv=compose({FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:G*K,parts,M,step,flash:P.flash,rim:RIM[form]}); if(step>=4) heavyOutline(cv);
+    const cv=compose({view:P,FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:G*K,parts,M,step,flash:P.flash,rim:RIM[form]}); if(step>=4) heavyOutline(cv);
     const sc=q=>({x:q.x*K,y:q.y*K}); cv._eye=sc(sk.eye); cv._hand=sc(sk.wrF); cv._head=sc(sk.H(2,-12)); cv._waist=sc(sk.W0);
     return cv;
   }

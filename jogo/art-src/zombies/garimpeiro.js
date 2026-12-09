@@ -697,7 +697,7 @@ const GARIMPEIRO=(function(){
     }
     if(P.mound>0) parts.push({draw:(c,u)=>drawMound(c,u,M,sk,P,form)});
     if(P.debris>0) parts.push({draw:(c,u)=>drawDebris(c,u,M,sk,P,fi|0)});
-    const cv=compose({FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]}); if(step>=4) heavyOutline(cv);
+    const cv=compose({view:P,FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]}); if(step>=4) heavyOutline(cv);
     const sc=q=>({x:q.x*K,y:q.y*K});
     if(gone){ const g={x:AX+(P.mx||0)+6,y:GROUND-8}; cv._eye=sc(g); cv._mouth=sc(g); cv._hand=sc(g); cv._head=sc(g); cv._blade=sc(g); cv._handB=sc(g); }
     else { cv._eye=sc(sk.H(8.8,-9.6)); cv._mouth=sc(sk.H(10,-2)); cv._hand=sc(sk.wrF); cv._head=sc(sk.H(3,-13)); cv._blade=sc(sk.spike); cv._handB=sc(sk.wrB); }

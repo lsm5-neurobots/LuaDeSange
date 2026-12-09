@@ -11,6 +11,8 @@ export function memberLv(s: GameState, memberId: string): number {
   if (memberId === 'hero') return s.hero ? s.heroLv : 0;
   return s.recs.find((r) => r.id === memberId)?.lv ?? 0;
 }
+/** A equipe tem algum recruta desse ofício? (bônus passivos: lenhador, catadora, serralheiro, capoeirista...) */
+export const temRecruta = (s: GameState, tipo: string): boolean => s.recs.some((r) => r.tipo === tipo);
 const memberNome = (s: GameState, id: string) => (id === 'hero' ? s.hero?.nome ?? 'Herói' : s.recs.find((r) => r.id === id)?.nome ?? '?');
 
 /** Golpes do membro (cria a entrada vazia se precisar). */

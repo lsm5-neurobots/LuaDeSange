@@ -5,6 +5,8 @@
 // Chave = pacote/cache|chave da factory (que já inclui forma, animação, quadro e escala K); versão = hash do pacote.
 // Tudo é opcional: sem IndexedDB/worker (aba privada, quota cheia, erro), o jogo gera na hora como antes.
 import { EXP, HUB } from './legacy';
+import { perf } from '../core/perf';
+import { DEBUG } from '../core/debug';
 
 type PMap = Map<string, unknown> & { id: string };
 type Meta = { p?: Record<string, unknown>; o?: Record<string, unknown> };
@@ -16,6 +18,7 @@ class Holder {
   readonly __h = 1;
   constructor(private bmp: ImageBitmap, private m: Meta | null) {}
   mat(): unknown {
+    if (perf.on) perf.add(1);
     const b = this.bmp, c = document.createElement('canvas');
     c.width = b.width; c.height = b.height;
     c.getContext('2d')!.drawImage(b, 0, 0);
@@ -89,6 +92,7 @@ class Store {
   // ---- ganchos chamados por PIX.cache() ----
   miss(map: PMap, k: string): never { throw new ProbeMiss(map.id + '|' + k); }
   put(map: PMap, k: string, v: unknown): void {
+    if (perf.on) { perf.add(0); perf.log('gen ' + map.id + '|' + k); }
     if (!this.w) return;
     const full = map.id + '|' + k;
     if (this.index.has(full) || this.queued.has(full)) return;
@@ -230,6 +234,6 @@ declare global { interface Window { __ARTSTORE?: Store } }
 
 /** Liga o cache persistente (não lança; sem suporte, segue sem cache). */
 export async function initFrameStore(timeoutMs = 2500): Promise<void> {
-  window.__ARTSTORE = frameStore;
+  if (DEBUG) window.__ARTSTORE = frameStore;
   await Promise.race([frameStore.init(), new Promise((r) => setTimeout(r, timeoutMs))]);
 }

@@ -37,6 +37,33 @@ export function recruitArt(tipo: RecruitType, skin: string): ActorArt {
   return wrap(F, (a, i) => F.frame(skin, a, i));
 }
 
+/**
+ * Rig próprio de personagem do elenco que não tem ofício antigo (ELENCO[c].rig). A fábrica vem do pacote do hub pelo
+ * nome do rig em maiúsculas ('fogueteira' → ART_HUB.FOGUETEIRA, art-src/hub/fogueteira.js). Enquanto o pacote ainda
+ * não traz a fábrica, usa o rig substituto da tabela abaixo (avisa uma vez no console).
+ */
+const CHAR_RIG_FALLBACK: Record<string, RecruitType> = { fogueteira: 'catadora' };
+const charRigWarned = new Set<string>();
+
+export function charRigFactory(rig: string): Factory | null {
+  const F = (HUB() as unknown as Record<string, Factory | null | undefined>)[rig.toUpperCase()];
+  return F && typeof F.frame === 'function' ? F : null;
+}
+
+/** Arte do rig do elenco. `modelo` = modelo de arma equipado (o rig desenha a variante via frameM). */
+export function charArt(rig: string, skin: string, modelo = ''): ActorArt {
+  const F = charRigFactory(rig);
+  if (F && typeof F.frameM === 'function') return wrap(F, (a, i) => F.frameM(skin, modelo, a, i));
+  if (F) {
+    // contrato dos rigs sobre recruta_base: frame(skin, anim, fi) (como a catadora) ou frame(skin, ferramenta, anim, fi)
+    const four = F.frame.length >= 4;
+    return wrap(F, (a, i) => (four ? F.frame(skin, null, a, i) : F.frame(skin, a, i)));
+  }
+  const fb = CHAR_RIG_FALLBACK[rig] ?? 'catadora';
+  if (!charRigWarned.has(rig)) { charRigWarned.add(rig); console.warn(`[elenco] rig '${rig}' ainda não existe no pacote de arte: usando ${fb}`); }
+  return recruitArt(fb, skin);
+}
+
 export function petFactory(tipo: PetType): Factory {
   const A = HUB();
   return ({ cachorro: A.PET_CACHORRO, gato: A.PET_GATO, capivara: A.PET_CAPIVARA, jabuti: A.JABU, papagaio: A.PAPA, sagui: A.SAGU } as const)[tipo];

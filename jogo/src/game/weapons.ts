@@ -1,27 +1,36 @@
 // Regras puras de armas (Oficina): fabricar a comum, evoluir raridade com projetos, forjar força e equipar.
-// Expedições só trazem armas COMUNS (e projetos); raridade e força sobem aqui, limitadas pelo nível da Oficina.
+// Expedições só trazem armas COMUNS (e projetos); raridade e força sobem aqui, limitadas pelo nível da Oficina
+// (que agora sobe com os mapas vencidos: oficinaLv).
 import {
   FORCA_BASE, FORCA_MAX, forcaMaxDe, PROJETOS_TIER, TIERS, WEAPONS, forcaCusto, recipe, type Tier, type WeaponFamily,
 } from '../data/weapons';
 import type { Bag } from '../data/resources';
-import { canPay, pay, scaleBag } from './economy';
-import { lvl, temRecruta } from './shelter';
+import { BONUS_RECRUTA } from '../data/balance';
+import { canPay, pay, descontoFichas } from './economy';
+import { temRecruta } from './golpes';
 import { addLog, type GameState, type WeaponItem } from './state';
 
 export type CraftBlock = 'projeto' | 'serralheria' | 'recursos' | 'max' | null;
 /** Cópias máximas da mesma família no arsenal (o resto vira projeto). */
 export const MAX_COPIAS = 2;
 
-const discount = (s: GameState) => (temRecruta(s, 'serralheiro') ? 0.85 : 1);
+/** Serralheiro na equipe: fabricar/evoluir mais barato · pedreira: forja mais barata (data/balance.ts → BONUS_RECRUTA). */
+const discount = (s: GameState) => (temRecruta(s, 'serralheiro') ? 1 - BONUS_RECRUTA.serralheiro : 1);
+const discountForja = (s: GameState) => discount(s) * (temRecruta(s, 'pedreira') ? 1 - BONUS_RECRUTA.pedreira : 1);
 const newId = () => 'w-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-export const oficinaLv = (s: GameState) => lvl(s, 'serralheria');
+/** Nível da Oficina (1..5). Sem abrigo, sobe sozinha com o progresso: 1 + o maior entre os mapas vencidos e
+ *  (nível do herói − 1) ÷ OFICINA_POR_NV. Ex.: herói nv 4 ou Marco Zero vencido = 2 · nv 13 ou 4 mapas = 5. */
+export const OFICINA_MAX = 5;
+export const OFICINA_POR_NV = 3;
+export const oficinaLv = (s: GameState) =>
+  Math.min(OFICINA_MAX, 1 + Math.max(s.vencidos?.length ?? 0, Math.floor(((s.heroLv ?? 1) - 1) / OFICINA_POR_NV)));
 export const forcaOf = (w: WeaponItem) => w.nv ?? 1;
 export const projetosDe = (s: GameState, f: WeaponFamily) => s.projetosQtd?.[f] ?? 0;
 export const copias = (s: GameState, f: WeaponFamily) => s.armas.filter((w) => w.familia === f).length;
 export const weaponById = (s: GameState, id: string) => s.armas.find((w) => w.id === id);
 
 export function craftCost(s: GameState, f: WeaponFamily, tier: Tier): Bag {
-  return scaleBag(recipe(f, tier).custo, discount(s));
+  return descontoFichas(recipe(f, tier).custo, discount(s));
 }
 
 export function bestOwned(s: GameState, f: WeaponFamily): WeaponItem | undefined {
@@ -67,7 +76,7 @@ export function craft(s: GameState, f: WeaponFamily): WeaponItem | null {
   return item;
 }
 
-// ---------------- evoluir raridade (projetos + recursos) ----------------
+// ---------------- evoluir raridade (projetos + fichas) ----------------
 export function upgradeCost(s: GameState, w: WeaponItem): Bag {
   const t = nextTierOf(w);
   return t ? craftCost(s, w.familia, t) : {};
@@ -97,7 +106,7 @@ export function upgradeTier(s: GameState, weaponId: string): WeaponItem | null {
 
 // ---------------- forjar força ----------------
 export function forjaCost(s: GameState, w: WeaponItem): Bag {
-  return scaleBag(forcaCusto(w.familia, w.tier, forcaOf(w)), discount(s));
+  return descontoFichas(forcaCusto(w.familia, w.tier, forcaOf(w)), discountForja(s));
 }
 
 /** 'lunar' = arma no ★5 que ainda não é lunar (a forja lunar ★6–★10 pede raridade lunar). */

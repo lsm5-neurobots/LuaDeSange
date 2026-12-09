@@ -1,13 +1,14 @@
 // Conquistas: metas longas ("Mate 1000 Errantes"). Cada uma é um contador do save comparado com uma meta;
-// ao bater, fica pronta pra resgatar no painel (prêmio em material, maior a cada nível).
+// ao bater, fica pronta pra resgatar no painel (prêmio em fichas, maior a cada nível).
 import { ZOMBIES, type ZombieId } from './zombies';
 import type { Bag } from './resources';
+import { CONQ_PREMIO } from './balance';
 import type { GameState } from '../game/state';
 import { LEMBRANCAS } from './lembrancas';
 
-export type ConqGrupo = 'matanca' | 'chefes' | 'lua' | 'expedicoes' | 'abrigo' | 'colecao';
+export type ConqGrupo = 'matanca' | 'chefes' | 'lua' | 'expedicoes' | 'equipe' | 'colecao';
 export const CONQ_GRUPOS: Record<ConqGrupo, string> = {
-  matanca: 'Matança', chefes: 'Chefes', lua: 'Lua de Sangue', expedicoes: 'Expedições', abrigo: 'Abrigo', colecao: 'Coleção',
+  matanca: 'Matança', chefes: 'Chefes', lua: 'Lua de Sangue', expedicoes: 'Expedições', equipe: 'Equipe', colecao: 'Coleção',
 };
 
 export interface ConquistaDef {
@@ -22,11 +23,8 @@ export interface ConquistaDef {
   premio: Bag;
 }
 
-const PREMIOS: Bag[] = [
-  { madeira: 15, sucata: 10, comida: 4 },
-  { sucata: 20, pecas: 4, fragmento_lunar: 1 },
-  { pecas: 8, fragmento_lunar: 3 },
-];
+/** Prêmio por nível (fichas; níveis 1 e 2 também dão fragmento lunar). Números em data/balance.ts. */
+const PREMIOS: Bag[] = CONQ_PREMIO;
 
 const total = (r: Record<string, number> | undefined) => Object.values(r ?? {}).reduce((a, n) => a + (n ?? 0), 0);
 const forma = (s: GameState, f: string) => Object.entries(s.derrotadosForma ?? {}).reduce((a, [k, n]) => a + (k.endsWith(':' + f) ? n ?? 0 : 0), 0);
@@ -52,15 +50,15 @@ for (const k of CHEFES) serie(`b_${k}`, 'chefes', [1, 25], (i) => (i ? `${ZOMBIE
 
 serie('enluarado', 'lua', [50, 500], (i) => `Sob a Lua ${ROM[i]}`, (n) => `Mate ${n} zumbis enluarados.`, (s) => forma(s, 'enluarado'));
 serie('plenilunar', 'lua', [10, 100], (i) => `Lua Cheia ${ROM[i]}`, (n) => `Mate ${n} zumbis plenilunares.`, (s) => forma(s, 'plenilunar'));
-serie('luas', 'lua', [1, 10, 50], (i) => `Portão de pé ${ROM[i]}`, (n) => `Segure ${n} ${n === '1' ? 'Lua de Sangue' : 'Luas de Sangue'} sem a horda invadir.`, (s) => s.stats?.luasSeguradas ?? 0);
+serie('luasv', 'lua', [1, 10, 50], (i) => `Caçador da Lua ${ROM[i]}`, (n) => `Vença ${n} ${n === '1' ? 'mapa' : 'mapas'} em noite de Lua de Sangue.`, (s) => s.stats?.luasVencidas ?? 0);
 
 serie('exped', 'expedicoes', [10, 50, 250], (i) => `Andarilho ${ROM[i]}`, (n) => `Faça ${n} expedições.`, (s) => s.expedicoes ?? 0);
 serie('vit', 'expedicoes', [1, 25, 100], (i) => `Vencedor ${ROM[i]}`, (n) => `Vença ${n} ${n === '1' ? 'expedição' : 'expedições'}.`, (s) => s.vitorias ?? 0);
 serie('missoes', 'expedicoes', [5, 25, 100], (i) => `Bom samaritano ${ROM[i]}`, (n) => `Cumpra ${n} missões de sobreviventes ou pets.`, (s) => s.missoes?.ok ?? 0);
 serie('mapas', 'expedicoes', [1, 2, 4], (i) => `Desbravador ${ROM[i]}`, (n) => `Vença ${n} ${n === '1' ? 'mapa' : 'mapas diferentes'}.`, (s) => (s.vencidos ?? []).length);
 
-serie('recs', 'abrigo', [4, 8, 16], (i) => `Comunidade ${ROM[i]}`, (n) => `Tenha ${n} recrutas no abrigo (camas + alojamento).`, (s) => (s.recs?.length ?? 0) + (s.alojamento?.length ?? 0));
-serie('heroi', 'abrigo', [5, 15, 30], (i) => `Veterano ${ROM[i]}`, (n) => `Leve o herói ao nível ${n}.`, (s) => s.heroLv ?? 1);
+serie('recs', 'equipe', [4, 8, 16], (i) => `Comunidade ${ROM[i]}`, (n) => `Tenha ${n} recrutas na equipe.`, (s) => s.recs?.length ?? 0);
+serie('heroi', 'equipe', [5, 15, 30], (i) => `Veterano ${ROM[i]}`, (n) => `Leve o herói ao nível ${n}.`, (s) => s.heroLv ?? 1);
 
 serie('lemb', 'colecao', [1, 6, LEMBRANCAS.length], (i) => `Turista do fim do mundo ${ROM[i]}`, (n) => `Junte ${n} lembranças dos mapas.`, (s) => Object.keys(s.lembrancas ?? {}).length);
 

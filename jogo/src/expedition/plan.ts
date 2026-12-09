@@ -1,15 +1,11 @@
-// Plano da expedição automática (escolhido no abrigo antes de partir): chaves que abrem baú na hora,
-// kits de cura usados sozinhos quando a vida cai, e o que sobra volta pro inventário.
+// Plano da expedição (escolhido no Hub antes de partir): kits de cura usados sozinhos quando a vida cai, e o que sobra volta pro inventário.
 import type { ItemMk } from '../data/market';
 import type { PetType, RecruitType } from '../data/recruits';
-import { KEY_OF } from '../data/market';
 import { aliveF, spawnFx, type World } from './world';
 
 export interface ExpeditionPlan {
   /** aceitar encontros/missões de recrutamento no mapa */
   recrutar: boolean;
-  /** abrir baús com chave na hora (sem puzzle) quando tiver a chave */
-  usarChaves: boolean;
   /** usar kits de cura automaticamente */
   usarKits: boolean;
   /** vida (0..1) abaixo da qual o kit é usado */
@@ -22,8 +18,6 @@ export interface ExpeditionPlan {
   kitModo?: 'um' | 'media';
   /** máximo de kits por arena (0/ausente = sem limite) */
   kitMaxArena?: number;
-  /** baú sem chave: tentar o puzzle de 5 s ou passar reto (ausente = puzzle) */
-  semChave?: 'puzzle' | 'pular';
   /** ofícios que o squad aceita recrutar (ausente = todos) */
   oficios?: RecruitType[];
   /** pets que o squad aceita (ausente = todos) */
@@ -38,7 +32,7 @@ export interface ExpeditionPlan {
 export const squadVida = (w: World): number => (w.fs.length ? w.fs.reduce((a, f) => a + (f.down ? 0 : f.hp / f.maxhp), 0) / w.fs.length : 0);
 /** O plano manda recuar agora? (em luta, sem kit pra usar) */
 export function querRecuar(w: World): boolean {
-  // no chefe arrisca mais (limiar ×0,4), igual ao simulador do loop
+  // no chefe arrisca mais (limiar ×0,4)
   const lim = (w.cfg.plano?.recuarVida ?? 0) * (w.boss && !w.boss.dead ? 0.4 : 1);
   return lim > 0 && w.phase === 'fight' && !(w.kits ?? 0) && squadVida(w) < lim && aliveF(w).length > 0;
 }
@@ -50,17 +44,8 @@ export function aceitaEncontro(p: Pick<ExpeditionPlan, 'recrutar' | 'oficios' | 
   return !p.pets || (!!e.petTipo && p.pets.includes(e.petTipo));
 }
 
-/** Chaves do plano somadas às chaves grátis do motor. */
-export function planKeys(plan: ExpeditionPlan | undefined): Record<string, number> {
-  const k: Record<string, number> = { comum: 0, medico: 0, militar: 0, raro: 0 };
-  if (!plan) return k;
-  for (const [id, n] of Object.entries(plan.itens)) if (KEY_OF[id]) k[KEY_OF[id]] += n ?? 0;
-  return k;
-}
-
 export function initPlan(w: World): void {
   const p = w.cfg.plano;
-  w.planKeys = planKeys(p);
   w.kits = p?.usarKits === false ? 0 : p?.itens.kit_cura ?? 0;
   w.kitsLevados = p?.itens.kit_cura ?? 0;
   w.kitsUsados = 0; w.kitCd = 0; w.kitArena = -1; w.kitArenaN = 0;
@@ -84,17 +69,12 @@ export function updatePlan(w: World, dt: number): void {
   w.log(`Kit de cura usado (+50% de vida) · restam ${w.kits}`);
 }
 
-/** O que volta pro inventário: kits não usados e chaves do plano que sobraram. */
+/** O que volta pro inventário: kits não usados. */
 export function planLeftover(w: World): Partial<Record<ItemMk, number>> {
   const p = w.cfg.plano;
   if (!p) return {};
   const out: Partial<Record<ItemMk, number>> = {};
   const kitsLeft = (w.kitsLevados ?? 0) - (w.kitsUsados ?? 0);
   if (kitsLeft > 0) out.kit_cura = kitsLeft;
-  for (const [id, n] of Object.entries(p.itens)) {
-    const t = KEY_OF[id];
-    if (!t || !n) continue;
-    out[id as ItemMk] = Math.max(0, Math.min(n, w.keys[t] ?? 0)); // chaves grátis são gastas antes
-  }
   return out;
 }

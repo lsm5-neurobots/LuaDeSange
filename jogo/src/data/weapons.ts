@@ -1,7 +1,9 @@
 // Armas: 3 famílias × 4 raridades. Bastão = corpo a corpo; pistola = projétil; laser = feixe que atravessa.
 import type { Bag } from './resources';
+import { ARMA_BASE, ARMA_LUNAR_FRAG, ARMA_TIER_MUL, FORJA_FAM, FORJA_K, FORJA_LUNAR, FORJA_TIER, PROJETOS_POR_TIER } from './balance';
 
-export type WeaponFamily = 'bastao' | 'pistola' | 'laser';
+/** 'facao' = Taco Lunar do Herói (id antigo mantido): só arte (anima e luta como o bastão, mesmos números). */
+export type WeaponFamily = 'bastao' | 'pistola' | 'laser' | 'facao';
 export type Tier = 'comum' | 'incomum' | 'raro' | 'lunar';
 export const TIERS: Tier[] = ['comum', 'incomum', 'raro', 'lunar'];
 export const TIER_INFO: Record<Tier, { nome: string; cor: string; mult: number }> = {
@@ -42,22 +44,21 @@ export const WEAPONS: Record<WeaponFamily, WeaponFamilyDef> = {
     desc: 'Carrega e dispara um feixe que atravessa a fila inteira de zumbis.',
     nomes: { comum: 'Laser de solda', incomum: 'Cortador industrial', raro: 'Emissor focado', lunar: 'Raio lunar' },
   },
+  facao: {
+    nome: 'Taco Lunar', tipo: 'melee', dano: 8, alcance: 26, cadencia: 0, precisaProjeto: false,
+    desc: 'Kit do bastão com elemento Lunar.',
+    nomes: { comum: 'Taco Lunar gasto', incomum: 'Taco Lunar', raro: 'Taco Lunar cravejado', lunar: 'Taco da Lua de Sangue' },
+  },
 };
 
 export interface WeaponRecipe { custo: Bag; serralheria: number }
 
-/** Receita pra fabricar/evoluir uma arma até a raridade `tier`. */
+/** Receita pra fabricar (comum) ou evoluir uma arma até a raridade `tier`: fichas (+ fragmentos na lunar). Preços em data/balance.ts. */
 export function recipe(f: WeaponFamily, tier: Tier): WeaponRecipe {
   const i = TIERS.indexOf(tier);
-  const base: Record<WeaponFamily, Bag> = {
-    bastao: { madeira: 4, sucata: 4 },
-    pistola: { sucata: 8, pecas: 3 },
-    laser: { sucata: 10, pecas: 6, gasolina: 1 },
-  };
-  const custo: Bag = {};
-  for (const [k, v] of Object.entries(base[f])) custo[k as keyof Bag] = Math.round((v as number) * (1 + i * 1.2));
-  if (tier === 'lunar') custo.fragmento_lunar = f === 'bastao' ? 1 : 2;
-  const serrBase: Record<WeaponFamily, number> = { bastao: 1, pistola: 2, laser: 3 };
+  const custo: Bag = { fichas: Math.round(ARMA_BASE[f] * ARMA_TIER_MUL[i]) };
+  if (tier === 'lunar') custo.fragmento_lunar = ARMA_LUNAR_FRAG[f];
+  const serrBase: Record<WeaponFamily, number> = { bastao: 1, pistola: 2, laser: 3, facao: 1 };
   return { custo, serralheria: Math.min(5, serrBase[f] + i) };
 }
 
@@ -77,17 +78,22 @@ export const forcaMult = (nv = 1) => {
   return 1 + 0.12 * (Math.min(n, FORCA_BASE) - 1) + 0.1 * Math.max(0, n - FORCA_BASE);
 };
 /** Projetos de melhoria gastos pra subir até a raridade `tier`. */
-export const PROJETOS_TIER: Record<Tier, number> = { comum: 0, incomum: 2, raro: 5, lunar: 10 };
+export const PROJETOS_TIER: Record<Tier, number> = { comum: PROJETOS_POR_TIER[0], incomum: PROJETOS_POR_TIER[1], raro: PROJETOS_POR_TIER[2], lunar: PROJETOS_POR_TIER[3] };
 
 /** Custo pra levar a força de `nv` pra `nv + 1`. */
 export function forcaCusto(f: WeaponFamily, tier: Tier, nv: number): Bag {
-  // forja lunar (★5→★6 … ★9→★10): cara em sucata e peças, + fragmentos lunares (1+1+2+2+3 = 9 por arma)
-  if (nv >= FORCA_BASE) { const k = nv - FORCA_BASE + 1; return { sucata: 80 * k, pecas: 15 * k, fragmento_lunar: Math.ceil(k / 2) }; }
+  // forja lunar (★5→★6 … ★9→★10): fichas + fragmentos lunares (1+1+2+2+3 = 9 por arma)
+  if (nv >= FORCA_BASE) { const k = nv - FORCA_BASE + 1; return { fichas: FORJA_LUNAR * k, fragmento_lunar: Math.ceil(k / 2) }; }
   const i = TIERS.indexOf(tier);
-  const k = nv * (1 + i * 0.5);
-  const c: Bag = { sucata: Math.round(4 * k) };
-  if (f !== 'bastao' || nv >= 2) c.pecas = Math.max(1, Math.round((f === 'laser' ? 1.5 : 1) * k * 0.5));
-  if (f === 'bastao') c.madeira = Math.round(3 * k);
-  if (nv >= 4) c.fragmento_lunar = 1;
-  return c;
+  return { fichas: Math.round(FORJA_K * nv * (1 + FORJA_TIER * i) * FORJA_FAM[f]) };
 }
+
+// ---------------- dano base (fonte única: motor e ficha do Hub) ----------------
+/** Dano base do tiro/feixe/golpe da arma com raridade e força (antes do nível/nota/atributos do lutador). */
+export const danoArma = (f: WeaponFamily, tier: Tier, nv?: number): number => weaponDamage(f, tier) * forcaMult(nv);
+/** Dano base do golpe corpo a corpo: bastão usa a própria arma; quem atira bate com a coronha (bastão comum × 0,7). */
+export const danoCorpoACorpo = (f: WeaponFamily, tier: Tier, nv?: number): number =>
+  f === 'bastao' || f === 'facao' ? danoArma('bastao', tier, nv) : weaponDamage('bastao', 'comum') * 0.7;
+/** Dano base do ataque principal da arma (bastão: golpe; pistola/laser: tiro/feixe). */
+export const danoPrincipal = (f: WeaponFamily, tier: Tier, nv?: number): number =>
+  WEAPONS[f].tipo === 'melee' ? danoCorpoACorpo(f, tier, nv) : danoArma(f, tier, nv);

@@ -1,23 +1,41 @@
 import { describe, it, expect } from 'vitest';
 import { fresh, result } from './helpers';
-import { buy, buyBlock, itemCount, marketList, takeItems, returnItems } from '../src/game/market';
-import { planKeys } from '../src/expedition/plan';
+import { buy, buyBlock, itemCount, marketList, takeItems, returnItems, precoDe } from '../src/game/market';
+import { MARKET } from '../src/data/market';
+import { MERCADO_PRECO } from '../src/data/balance';
 import { applyExpedition } from '../src/game/rewards';
 
 describe('mercado', () => {
-  it('compra item com recursos e guarda no inventário', () => {
-    const s = fresh(); s.res.sucata = 12;
-    expect(buy(s, 'chave_comum')).toBe(true);
-    expect(itemCount(s, 'chave_comum')).toBe(1);
-    expect(s.res.sucata).toBe(6);
+  it('compra item com fichas e guarda no inventário', () => {
+    const s = fresh(); s.res.fichas = 50;
+    expect(buy(s, 'kit_cura')).toBe(true);
+    expect(itemCount(s, 'kit_cura')).toBe(1);
+    expect(s.res.fichas).toBe(50 - MERCADO_PRECO.kit_cura.fichas!);
   });
-  it('bloqueia sem recursos', () => {
-    const s = fresh(); s.res.sucata = 0;
-    expect(buyBlock(s, 'chave_comum')).toBe('recursos');
-    expect(buy(s, 'chave_comum')).toBe(false);
+  it('agricultor na equipe: mercado 15% mais barato (só fichas)', () => {
+    const s = fresh(); s.res.fichas = 500;
+    const kit = MARKET.find((m) => m.id === 'kit_cura')!;
+    expect(precoDe(s, kit)).toEqual(MERCADO_PRECO.kit_cura);
+    s.recs.push({ id: 'a', tipo: 'agricultor', skin: 'media', nome: 'A', lv: 1, xp: 0 });
+    expect(precoDe(s, kit).fichas).toBe(Math.round(MERCADO_PRECO.kit_cura.fichas! * 0.85));
+  });
+  it('planta: libera depois do Marco Zero e vira 1 projeto da família', () => {
+    const s = fresh(); s.res.fichas = 500;
+    expect(buyBlock(s, 'planta_pistola')).toBe('indisponível');
+    s.vencidos = ['marco_zero'];
+    expect(marketList(s).some((m) => m.id === 'planta_laser')).toBe(false); // laser só depois de Olinda
+    expect(buy(s, 'planta_pistola')).toBe(true);
+    expect(s.projetosQtd.pistola).toBe(1);
+    expect(s.projetos).toContain('pistola');
+    expect(s.res.fichas).toBe(500 - MERCADO_PRECO.planta_pistola.fichas!);
+  });
+  it('bloqueia sem fichas', () => {
+    const s = fresh(); s.res.fichas = 0;
+    expect(buyBlock(s, 'kit_cura')).toBe('recursos');
+    expect(buy(s, 'kit_cura')).toBe(false);
   });
   it('arma comprada entra no arsenal como comum', () => {
-    const s = fresh(); s.res.madeira = 20; s.res.sucata = 20;
+    const s = fresh(); s.res.fichas = 100;
     const n = s.armas.length;
     expect(buy(s, 'arma_bastao')).toBe(true);
     expect(s.armas.length).toBe(n + 1);
@@ -25,21 +43,20 @@ describe('mercado', () => {
   });
   it('itens que pedem mapa vencido ficam escondidos', () => {
     const s = fresh();
-    expect(marketList(s).some((m) => m.id === 'chave_raro')).toBe(false);
+    expect(marketList(s).some((m) => m.id === 'arma_laser')).toBe(false);
     s.vencidos = ['marco_zero'];
-    expect(marketList(s).some((m) => m.id === 'chave_raro')).toBe(true);
+    expect(marketList(s).some((m) => m.id === 'arma_laser')).toBe(true);
   });
   it('levar e devolver itens da expedição', () => {
-    const s = fresh(); s.itens = { kit_cura: 2, chave_comum: 3 };
-    const got = takeItems(s, { kit_cura: 5, chave_comum: 1 });
-    expect(got).toEqual({ kit_cura: 2, chave_comum: 1 });
+    const s = fresh(); s.itens = { kit_cura: 2, presente: 3 };
+    const got = takeItems(s, { kit_cura: 5, presente: 1 });
+    expect(got).toEqual({ kit_cura: 2, presente: 1 });
     expect(itemCount(s, 'kit_cura')).toBe(0);
     returnItems(s, { kit_cura: 1 });
     expect(itemCount(s, 'kit_cura')).toBe(1);
   });
-  it('chaves do plano viram chaves do motor', () => {
-    expect(planKeys({ recrutar: true, usarChaves: true, usarKits: true, kitLimiar: 0.35, isca: 0, itens: { chave_comum: 2, chave_militar: 1 } }))
-      .toEqual({ comum: 2, medico: 0, militar: 1, raro: 0 });
+  it('mercado não vende mais chave de baú', () => {
+    expect(MARKET.some((m) => /^chave/.test(m.id))).toBe(false);
   });
   it('o que sobrou volta ao inventário no resultado', () => {
     const s = fresh(); s.hero = { nome: 'H' } as any;

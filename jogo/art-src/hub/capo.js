@@ -173,7 +173,8 @@ const CAPO=(function(){
     if(o.hem!==false){ const c1=lerp(knee,ankle,cut-0.1); p.F(o.hemC?M[o.hemC][1]:R[0]); p.cap(c1,lerp(knee,ankle,cut-0.04),(cut<1?wK*0.9:wA)+2.2,(cut<1?wK*0.9:wA)+2.2); p.F(o.hemC?M[o.hemC][2]:R[3]); p.cap(lerp(knee,ankle,cut-0.03),cE,(cut<1?wK*0.9:wA)+2,(cut<1?wK*0.9:wA)+2); }
     if(front){ p.F(X[0]); p.cap(lerp(hip,knee,0.25),lerp(hip,knee,0.7),0.7,0.7); }
     if(o.extra) o.extra(p,M,hip,knee,ankle,front);
-    o.foot(p,M,ankle,footAng(sk,front,P,o.FOOT||8),f?1.14:1.3);
+    MOVESET.backLeg(p,M,P,hip,knee,ankle,{PR:R,PX:X,wT,pocket:o.pocket,bare:cut<1});
+    o.foot(p,M,ankle,footAng(sk,front,P,o.FOOT||8),f?1.14:1.3,MOVESET.soleShow(P,front,GROUND-(ankle.y+(o.FOOT||8)),front?P.lFk:P.lBk));
   }
   // tronco esculpido (massa + meio-tom largo + sombra roxa grande + borda funda + luz quente); deixa a transformação ativa
   function torsoBase(p,M,sk,R,X,o={}){
@@ -210,10 +211,10 @@ const CAPO=(function(){
     p.F(M.skin[1]); p.ell(-3.4,-12.4,2.6,3.6); p.F(M.skin[2]); p.ell(-3.1,-12.2,1.3,2.3); p.F(M.skin[3]); p.rect(-3.4,-12.8,0.8,1.8);
     if(o.beard) o.beard(p,M,P);
     const m=Math.round(P.mouth||0), b=Math.round(P.brow||0), sq=b===2&&m===2;
-    if(P.blink>=0.5||sq){ p.F(M.skin[3]); if(sq){ p.poly([[4.6,-14.6],[9.4,-13.6],[9.4,-12.6],[4.6,-12.8]]); } else if(P.blink>=1.5){ p.poly([[4.6,-13],[7,-15],[9.4,-13],[8.6,-12.4],[7,-14],[5.4,-12.4]]); } else p.rect(4.4,-13.4,5,1); p.rect(10.8,-13.6,1.8,0.9); }
+    if(P.blink>=0.5||sq){ p.F(M.skin[3]); if(sq){ p.F(M.eye[0]); p.poly([[4.6,-14.2],[9.6,-13.6],[9.6,-12],[4.6,-12.4]]); p.F(M.iris[3]); p.rect(7.6,-14,1.8,2); p.F(M.skin[3]); p.poly([[4.2,-15.2],[9.8,-14.6],[9.8,-13.6],[4.2,-14.2]]); } else if(P.blink>=1.5){ p.poly([[4.6,-13],[7,-15],[9.4,-13],[8.6,-12.4],[7,-14],[5.4,-12.4]]); } else p.rect(4.4,-13.4,5,1); p.rect(10.8,-13.6,1.8,0.9); }
     else {
-      p.F(M.eye[1]); p.ell(6.9,-13.3,2.7,2.2); p.F(M.eye[2]); p.rect(4.6,-12,4.8,0.9);
-      p.F(M.iris[1]); p.rect(7.1,-14.8,2.2,3); p.F(M.iris[3]); p.rect(7.8,-14.2,1.1,1.8); p.F(M.eye[0]); p.rect(7.2,-14.8,0.9,0.9);
+      p.F(M.eye[0]); p.ell(6.9,-13.1,2.9,2.4);
+      p.F(M.iris[1]); p.rect(7.6,-14.6,1.9,3); p.F(M.iris[3]); p.rect(8.2,-14,1.1,2); p.F(M.eye[0]); p.rect(7.6,-14.6,0.8,0.8);
       p.F(M.skin[3]); p.poly([[4,-15.4],[9.8,-15.8],[9.8,-14.8],[4.4,-14.6]]);
       if(f){ p.rect(9.4,-16.4,1.4,1); p.rect(3.6,-15.2,1,0.9); }
       p.F(M.eye[1]); p.ell(11.7,-13.4,1.1,1.8); p.F(M.iris[1]); p.rect(11.5,-14.6,1.1,2); p.F(M.skin[3]); p.rect(10.7,-15.6,2.4,0.8);
@@ -227,6 +228,7 @@ const CAPO=(function(){
     else if(m===3){ p.F(M.mouth[2]); p.poly([[7,-6.8],[12.8,-7.6],[11.6,-4.2],[8.2,-4.4]]); p.F(M.teeth[1]); p.rect(7.6,-6.8,4.8,1.3); p.F(M.skin[2]); p.rect(6,-7.8,1,1.6); }
     else if(m===4){ p.F(M.mouth[2]); p.ell(10,-5.2,1.6,1.8); p.F(M.mouth[0]); p.rect(9.4,-4.4,1.2,0.8); }
     else { p.F(f?M.mouth[0]:M.mouth[2]); p.rect(7.8,-6,4.4,f?1.4:1); p.F(M.skin[2]); p.rect(8.4,-4.6,3,0.8); }
+    if(P.vw>=0.5) MOVESET.backHead(p,M,{style:o.backStyle||'curto'}); // de costas: nuca/cabelo de trás no lugar do rosto
     if(o.front) o.front(p,M,P);
     p.id();
   }
@@ -250,17 +252,22 @@ const CAPO=(function(){
   /* ---- CAPOEIRISTA: abadá branco, corda verde-amarela, descalço, dreads presos ---- */
   const SKINS={media:{nome:'Pele média',hex:'#a86a42'}, escura:{nome:'Pele escura',hex:'#6a4028'}, clara:{nome:'Pele clara',hex:'#d8a27a'}};
   const BODY={f:0,FOOT:8};
-  function mats(skin){
-    const h=SKINS[skin].hex;
+  // modelo = modelo de arma equipado (ELENCO.kaua.arma.modelos): pes | guizos | corda | abada_lunar
+  function mats(skin,modelo){
+    const h=(SKINS[skin]||SKINS.media).hex, ab=modelo==='abada_lunar'?'#eeecf6':'#eee9dc'; // Abadá Lunar: branco de luar, levemente frio
     return Object.assign({},BASEM,{
       skin:R4(h,1.15), skinX:RX(h,1.15),
       hair:R4('#2e1e14',1.1), hairX:RX('#2e1e14',1.1),
-      abada:R4('#eee9dc',1), abadaX:RX('#eee9dc',1),
+      abada:R4(ab,1), abadaX:RX(ab,1),
+      couro:R4('#6a3a1e',1.1), carmim:R4('#b0182e',1.15), carmimX:RX('#b0182e',1.15),
+      faisca:['#eaffff','#6ae8ff','#1c9ac8','#0a3a5a'],
       cordG:R4('#2f9a3a',1.1), cordY:R4('#f2c230',1.1),
       band:R4('#d8342e',1.1),
       gold:['#fff0a0','#e3b23c','#9a7418','#4a380a'],
       sole:['#f4ccb4','#dca48a','#a87060','#6a4038'],
       trail:['#fff6d0','#f2d878','#a8821a','#5a440a'],
+      wood:R4('#8a5a2a',1.05), cabaca:R4('#c8903e',1.1), wire:['#ffffff','#d8dce4','#8a8ea0','#4a4e60'],
+      lua:['#ffe8e8','#ff6a6a','#b0203a','#5a0c22'],
     });
   }
   const NAMES={skin:'Pele',hair:'Dreads',abada:'Abadá',cordG:'Corda verde',cordY:'Corda amarela',band:'Faixa'};
@@ -371,9 +378,11 @@ const CAPO=(function(){
       {lean:0,lFh:30,lFk:6,lBh:40,lBk:0,kick:'B',aFs:50,aFe:150,aBs:30,aBe:120},
       {}][i])},
   });
+  // kit exclusivo do Kauã (art-src/kits/kaua.js): golpes do DESIGN-ELENCO 2.4
+  if(typeof KAUA_KIT!=='undefined') Object.assign(ANIMS,KAUA_KIT.anims(G));
   function poseOf(anim,i){ return Object.assign({},REST,ANIMS[anim].pose(i)); }
   /* ---- desenho ---- */
-  function barefoot(p,M,a,ang,sc){
+  function barefoot(p,M,a,ang,sc,sole){
     xfs(p.cx,ang,a.x,a.y,sc*0.94,sc);
     // pé descalço: peito do pé fino, dedos separados, calcanhar redondo, sola rosada
     p.F(M.skin[1]); p.poly([[-4.2,-3.6],[1.6,-3.8],[4,-0.6],[8.6,1.4],[12.2,3.2],[12.4,5],[-5,5],[-5.6,0.6]]);
@@ -382,6 +391,7 @@ const CAPO=(function(){
     p.F(M.skin[0]); p.poly([[2.6,-0.8],[8.6,1.6],[10.6,2.8],[5,2]]); p.F(M.skinX[0]); p.rect(7.6,1.8,1.4,0.8); p.F(M.skin[0]); p.ell(-0.6,-1.8,1.1,0.9);
     p.F(M.skin[1]); p.ell(11.6,3.8,1.6,1.4); p.F(M.skin[2]); [6.4,8.2,10].forEach(x=>p.rect(x,3,0.7,2)); p.rect(0.6,2.2,3.2,0.7);
     p.F(M.sole[1]); p.poly([[-5,4.4],[12.6,4.4],[12.8,5.6],[12,6.2],[-5,6.2]]); p.F(M.sole[2]); p.rect(-5,5.4,17.4,0.8); p.F(M.sole[0]); p.rect(-3,4.4,12,0.6);
+    if(sole) MOVESET.soleFace(p,M.sole,-5,12.6,5.8,4.8,true); // planta do pé descalço (rosada, almofadas e dedos)
     p.id();
   }
   function arm(p,M,sk,front,P){
@@ -389,12 +399,49 @@ const CAPO=(function(){
     armBase(p,M,sh,el,wr,{f:0,extra:front?(p,M,sh,el,wr)=>{ const a=lerp(el,wr,0.84), b=lerp(el,wr,0.92); p.F(M.cordG[1]); p.cap(a,lerp(a,b,0.5),9.4,9.2); p.F(M.cordY[1]); p.cap(lerp(a,b,0.5),b,9.2,9); p.F(M.cordY[0]); p.rect(b.x-0.6,b.y-4,1.2,1.2); }:null});
     if(P.op>=0.5) palm(p,M,el,wr,0); else fist(p,M,el,wr,0);
   }
+  // lua crescente (abre pra +x local, girada por ang)
+  function crescent(p,c,r,ang,col){ const ca=Math.cos(ang), sa=Math.sin(ang), R=(x,y)=>[c.x+x*ca-y*sa,c.y+x*sa+y*ca], pts=[];
+    for(let k=0;k<=10;k++){ const t=rad(50+260*k/10); pts.push(R(Math.cos(t)*r,Math.sin(t)*r)); }
+    for(let k=10;k>=0;k--){ const t=rad(62+236*k/10); pts.push(R(r*0.42+Math.cos(t)*r*0.78,Math.sin(t)*r*0.78)); }
+    p.F(col); p.poly(pts); }
+  const LUNAR=P=>P.modelo==='abada_lunar';
+  // equipamento do modelo no tornozelo/canela (desenhado por cima da perna e do pé)
+  function gear(p,M,P,knee,ankle,front){
+    const md=P.modelo; if(md!=='guizos'&&md!=='corda') return; p.id();
+    const L=Math.hypot(ankle.x-knee.x,ankle.y-knee.y)||1, ux=(ankle.x-knee.x)/L, uy=(ankle.y-knee.y)/L, so=(q,d)=>{ const o=sideOff(knee,ankle,Math.abs(d),d<0?-1:1); return {x:q.x+o.x,y:q.y+o.y}; };
+    if(md==='guizos'){
+      // tornozeleira de couro com guizos dourados pendurados por cima do peito do pé
+      const a=lerp(knee,ankle,0.91), b=lerp(knee,ankle,1);
+      p.F(M.couro[3]); p.cap(a,b,11.8,11.4); p.F(M.couro[1]); p.cap(lerp(a,b,0.2),lerp(a,b,0.75),10.4,10.2);
+      p.F(M.couro[0]); p.cap(so(lerp(a,b,0.3),2.2),so(lerp(a,b,0.5),4.2),0.8,0.8);
+      // guizos grandes (legíveis na escala da expedição): 5 sinos dourados em volta do tornozelo
+      [-6,-3,0,3,6].forEach((d,k)=>{ const c=so({x:b.x+ux*(2.6+(k%2)*1.2),y:b.y+uy*(2.6+(k%2)*1.2)},d);
+        p.F(M.gold[3]); p.circle(c,3.2); p.F(M.gold[1]); p.circle(c,2.5); p.F(M.gold[2]); p.rect(c.x-2.2,c.y+0.4,4.4,1.3);
+        p.F(M.gold[0]); p.rect(c.x-1.4,c.y-1.6,1.3,1.1); p.F(M.gold[3]); p.rect(c.x-0.5,c.y+0.6,1,1.4); });
+    } else {
+      // corda (arame) de berimbau enrolada em espiral do fim da calça até o tornozelo, com nó e cabacinha pendurada
+      for(let k=0;k<5;k++){ const t0=0.73+k*0.052, w=t0>0.9?10:13, A=lerp(knee,ankle,t0), B=lerp(knee,ankle,t0+0.036), pA=so(A,-w/2), pB=so(B,w/2);
+        p.F(M.wire[3]); p.cap(pA,pB,2.8,2.8); p.F(M.wire[1]); p.cap(pA,pB,1.6,1.6); const m=lerp(pA,pB,0.62); p.F(M.wire[0]); p.rect(m.x-0.7,m.y-0.7,1.4,1); }
+      const kn=so(lerp(knee,ankle,0.72),6); p.F(M.wire[3]); p.circle(kn,2.4); p.F(M.wire[1]); p.circle(kn,1.5);
+      { // cabacinha do berimbau pendurada no nó (grande o bastante para ler na expedição)
+        const g={x:kn.x+1.6,y:kn.y+7}; p.F(M.wire[3]); p.cap(kn,g,1,1);
+        p.F(M.cabaca[3]); p.circle({x:g.x,y:g.y+3.6},4.6); p.F(M.cabaca[1]); p.circle({x:g.x,y:g.y+3.6},3.7); p.F(M.cabaca[2]); p.rect(g.x-3,g.y+4.6,6,1.6); p.F(M.cabaca[0]); p.rect(g.x-2,g.y+1.2,1.6,1.2); }
+    }
+    p.id();
+  }
   function leg(p,M,sk,front,P){
-    legBase(p,M,sk,front,P,{pants:'abada',cut:0.9,flare:1.6,wk:1.04,foot:barefoot,extra:(p,M,hip,knee,ankle,front)=>{
+    const lun=LUNAR(P);
+    legBase(p,M,sk,front,P,{pants:'abada',cut:0.9,flare:1.6,wk:1.04,foot:barefoot,hemC:lun?'carmim':undefined,extra:(p,M,hip,knee,ankle,front)=>{
       // elástico franzido na barra e costura lateral
       const q=lerp(knee,ankle,0.86); p.F(M.abada[2]); [-2.6,0,2.6].forEach(d=>{ const o=sideOff(knee,ankle,d,1); p.rect(q.x+o.x-0.4,q.y+o.y-1,0.8,2); });
-      if(front){ p.F(M.abadaX[2]); p.cap(lerp(hip,knee,0.1),lerp(knee,ankle,0.8),0.8,0.8); }
+      if(lun){ // Abadá Lunar: listra carmim na lateral e lua crescente brilhando na coxa da frente
+        const o=sideOff(hip,knee,2.4,1), s0={x:lerp(hip,knee,0.1).x+o.x,y:lerp(hip,knee,0.1).y+o.y}, s1={x:lerp(knee,ankle,0.8).x+o.x,y:lerp(knee,ankle,0.8).y+o.y};
+        p.F(M.carmim[2]); p.cap(s0,s1,2,1.8); p.F(M.carmim[1]); p.cap(s0,s1,1.2,1.1); p.F(M.carmimX[0]); p.cap(lerp(s0,s1,0.15),lerp(s0,s1,0.4),0.6,0.6);
+        if(front){ const c=lerp(hip,knee,0.48), oc=sideOff(hip,knee,1.2,-1), cc={x:c.x+oc.x,y:c.y+oc.y}, ang=Math.atan2(knee.y-hip.y,knee.x-hip.x)-Math.PI*0.5;
+          crescent(p,cc,3.6,ang,M.lua[2]); crescent(p,{x:cc.x-0.4,y:cc.y-0.4},3.1,ang,M.lua[1]); p.F(M.lua[0]); p.rect(cc.x-2.6,cc.y-1.4,0.9,1.6); }
+      } else if(front){ p.F(M.abadaX[2]); p.cap(lerp(hip,knee,0.1),lerp(knee,ankle,0.8),0.8,0.8); }
     }});
+    gear(p,M,P,front?sk.kneeF:sk.kneeB,front?sk.ankleF:sk.ankleB,front);
   }
   function torso(p,M,sk,P){
     torsoBase(p,M,sk,M.skin,M.skinX);
@@ -410,8 +457,10 @@ const CAPO=(function(){
     p.F(R[2]); p.poly([[-1,-13],[9.6,-15],[9.4,-13.6],[-1,-11.8]]); p.rect(1,-8,6,0.8); p.rect(-2,-5,5,0.8);
     folds(p,R,X);
     // barra verde-amarela na cava e estampa do berimbau no peito
-    p.F(M.cordG[1]); p.poly([[3,-24],[4.8,-29.6],[5.8,-29.6],[4,-23.2]]); p.poly([[-2,-24],[-4,-29.6],[-5,-29.6],[-3,-23.2]]);
-    p.F(M.cordG[2]); p.ell(3.4,-16,3.6,3.6); p.F(M.cordY[1]); p.ell(3.4,-16,2.6,2.6); p.F(M.cordG[1]); p.ell(3.4,-16,1.4,1.4);
+    const lun=LUNAR(P);
+    p.F(lun?M.carmim[1]:M.cordG[1]); p.poly([[3,-24],[4.8,-29.6],[5.8,-29.6],[4,-23.2]]); p.poly([[-2,-24],[-4,-29.6],[-5,-29.6],[-3,-23.2]]);
+    if(lun){ p.F(M.carmim[2]); p.ell(3.4,-16,3.8,3.8); crescent(p,{x:3.2,y:-16},2.9,-0.5,M.lua[1]); p.F(M.lua[0]); p.rect(1,-17.4,0.8,1.4); } // Abadá Lunar: lua crescente no peito
+    else { p.F(M.cordG[2]); p.ell(3.4,-16,3.6,3.6); p.F(M.cordY[1]); p.ell(3.4,-16,2.6,2.6); p.F(M.cordG[1]); p.ell(3.4,-16,1.4,1.4); }
     p.F(M.hair[2]); p.cap(P2(1.2,-21),P2(5.8,-11.6),0.7,0.7); p.F(M.gold[2]); p.ell(2.2,-12.6,1.2,1.4);
     // cós do abadá + corda (cordão trançado com nó e pontas)
     p.F(R[1]); p.poly([[-10.6,-2],[10.2,-2],[10.6,4.4],[-10.8,4.4]]); p.F(X[2]); p.poly([[-10.6,-2],[-2,-2],[-1.6,4.4],[-10.8,4.4]]); p.F(R[2]); p.poly([[-10.6,-2],[-5.6,-2],[-5,4.4],[-10.8,4.4]]); [0,3,6].forEach(x=>p.rect(x,0.6,0.8,3.8));
@@ -424,6 +473,13 @@ const CAPO=(function(){
     p.F(M.cordY[2]); p.rect(8-sw,3,1.2,0.7); p.F(M.cordG[2]); p.rect(4.8-sw,5,1.2,0.7);
     p.F(M.cordY[0]); p.ell(8.8-sw,10.6,2,2.8); p.F(M.cordY[2]); p.rect(7.8-sw,11.6,2,1.4);
     p.F(M.cordG[0]); p.ell(5-sw,12.6,2,2.8); p.F(M.cordG[2]); p.rect(4-sw,13.6,2,1.4);
+    MOVESET.backTorso(p,M,P,{R,X,PR:R,PX:X,noYoke:1,
+      extra:(p)=>{ p.F(M.skin[1]); p.poly([[-15,-38],[-4.6,-38],[-4.2,-29],[-7,-23],[-15,-21]]); p.poly([[5.6,-38],[15,-38],[15,-21],[8.4,-23],[5.4,-29]]);
+        p.F(M.skinX[1]); p.poly([[-14,-29],[-8.6,-32],[-5.4,-30],[-7.6,-25],[-13,-23]]); p.F(M.skin[0]); p.ell(-9.6,-28,2.6,1.6); p.F(M.skin[2]); p.poly([[8.4,-23],[6,-29],[8.6,-30.6],[13,-25]]);
+        p.F(M.cordG[1]); p.poly([[-4.6,-31],[-3.6,-31],[-6.2,-23],[-7.2,-23.4]]); p.poly([[5.4,-31],[6.4,-31],[8.8,-23.4],[7.8,-23]]);
+        p.F(M.cordG[2]); p.ell(0.4,-17,5.6,5.6); p.F(M.cordY[1]); p.ell(0.4,-17,4.4,4.4); p.F(R[1]); p.ell(0.4,-17,3.2,3.2); p.F(M.cordG[1]); p.ell(0.4,-17,2.2,2.2);
+        p.F(M.hair[2]); p.cap({x:-2.6,y:-22.4},{x:3,y:-11.6},0.8,0.8); p.F(M.gold[2]); p.ell(-1.6,-13,1.4,1.6); p.F(M.cordY[0]); p.rect(-4.2,-17.6,1,1); },
+      beltExtra:(p)=>{ p.F(M.cordG[1]); p.rect(-14,-3.6,28,2.8); p.F(M.cordG[2]); p.rect(-14,-1.6,28,0.8); p.F(M.cordY[1]); for(let x=-12;x<12;x+=2.6) p.poly([[x,-3.6],[x+1.4,-3.6],[x+2.2,-0.8],[x+0.8,-0.8]]); p.F(M.cordY[0]); for(let x=-11.6;x<12;x+=2.6) p.rect(x,-3.4,0.8,0.7); }});
     p.id();
   }
   function hairBack(p,M,sk){
@@ -434,6 +490,11 @@ const CAPO=(function(){
     p.id();
   }
   function hairFront(p,M,P){
+    if(P.vw>=0.5){ p.F(M.hairX[2]); [[-7,-22,-8,-9],[-3,-25,-4,-7],[1,-26,1,-6],[5,-25,6,-8],[9,-21,10,-11]].forEach(([a,b,c,d])=>p.cap(P2(a,b),P2(c,d),0.9,0.9));
+      p.F(M.band[1]); p.poly([[-8.6,-21.4],[0,-23.4],[12.6,-20.2],[12.4,-17.8],[0,-20.4],[-8.4,-18.6]]); p.F(M.band[0]); p.rect(-6,-21.6,6,0.8);
+      p.F(M.band[1]); p.ell(-8,-19.6,2.4,2.2); p.poly([[-8.6,-19],[-14,-12],[-12.4,-11],[-7.6,-17]]); p.F(M.band[2]); p.rect(-13.4,-12,2,1);
+      [[-4,-22,-8,2],[-1,-23,-3,4],[-6,-21,-12,-1],[2,-22,1,3]].forEach(([x0,y0,x1,y1])=>{ p.F(M.hair[1]); p.cap(P2(x0,y0),P2(x1,y1),4,3.2); p.F(M.hairX[2]); p.cap(P2(x0+1,y0+2),P2(x1+1,y1),1.1,0.9); p.F(M.hair[0]); p.rect(x0+(x1-x0)*0.4-1,y0+(y1-y0)*0.4,1,1); });
+      p.F(M.gold[1]); p.ell(-7.6,-1,1.4,1.4); p.ell(-2.4,1,1.2,1.2); return; }
     // touca de dreads rentes + faixa vermelha na testa
     p.F(M.hair[1]); p.poly(dome(2.6,-15,10.9,11.2,40,200,14).concat([[-6.6,-8.6],[-4.4,-10.6],[-2.6,-15],[0,-17],[4,-19],[8,-19],[12.4,-18.6]]));
     p.F(M.hair[2]); p.poly([[-8.2,-10],[-8.4,-14.6],[-4,-15.6],[-2.6,-14],[-4.4,-10.6],[-6.6,-8.6]]);
@@ -443,12 +504,42 @@ const CAPO=(function(){
     p.F(M.band[2]); p.poly([[-7.4,-17.8],[0,-19.4],[8,-19],[12.6,-17.8],[12.6,-18.6],[8,-19.8],[0,-20.2],[-7.4,-18.8]]); p.F(M.band[0]); p.rect(2,-21.6,6,0.8);
     p.F(M.band[1]); p.poly([[-7.4,-19.6],[-12.6,-15.6],[-11.4,-14.4],[-6.6,-18]]); p.poly([[-7.2,-20],[-13.4,-19.4],[-12.8,-17.8],[-6.8,-18.6]]);
   }
+  // berimbau: verga curva (madeira), arame, cabaça na mão da frente; baqueta + caxixi na mão de trás
+  function berimbau(p,M,sk,P){
+    p.id(); const a=rad(P.bb!==undefined?P.bb:176), dx=Math.sin(a), dy=Math.cos(a), nx=-dy, ny=dx, w=sk.wrF;
+    const at=(t,o)=>({x:w.x+dx*t+nx*o, y:w.y+dy*t+ny*o}), bot=at(-12,0), top=at(54,0);
+    const pts=[]; for(let k=0;k<=8;k++){ const t=k/8; pts.push(at(-12+66*t, -7*Math.sin(t*Math.PI))); }
+    for(let k=0;k<8;k++){ p.F(M.wood[3]); p.cap(pts[k],pts[k+1],3.6,3.6); }
+    for(let k=0;k<8;k++){ p.F(M.wood[1]); p.cap(pts[k],pts[k+1],2.4,2.4); }
+    for(let k=1;k<6;k++){ p.F(M.wood[0]); p.cap(pts[k],pts[k+1],0.9,0.9); }
+    p.F(M.wire[2]); p.cap(bot,top,0.9,0.9); p.F(M.wire[0]); p.cap(at(6,0),at(40,0),0.5,0.5);
+    const c=at(4,5.4); p.F(M.cabaca[3]); p.circle(c,8); p.F(M.cabaca[1]); p.circle(c,7); p.F(M.cabaca[2]); p.ell(c.x+nx*-2,c.y+ny*-2,5.6,4.4,a);
+    p.F(M.cabaca[0]); p.ell(c.x-nx*3+dx*2,c.y-ny*3+dy*2,2.2,1.6,a); p.F(M.wood[3]); p.circle(at(4,0),2.2); p.F(M.band[1]); p.cap(at(2,0),at(6,0),2.2,2.2);
+    // baqueta e caxixi (mão de trás)
+    const b=sk.wrB, ba=rad(P.aBe-sk.ro+(P.aBe>60?-60:60)), bx=Math.sin(ba), by=Math.cos(ba);
+    p.F(M.wood[3]); p.cap(b,{x:b.x+bx*18,y:b.y+by*18},1.6,1.4); p.F(M.wood[0]); p.cap(b,{x:b.x+bx*16,y:b.y+by*16},0.6,0.6);
+    p.F(M.cabaca[3]); p.ell(b.x-bx*3,b.y-by*3+3,4.2,4.8); p.F(M.cabaca[1]); p.ell(b.x-bx*3,b.y-by*3+3,3.2,3.8); p.F(M.cabaca[2]); [-1.6,0,1.6].forEach(o=>p.rect(b.x-bx*3+o-0.3,b.y-by*3,0.6,6)); p.F(M.cabaca[0]); p.rect(b.x-bx*3-1.6,b.y-by*3+0.4,1.4,1);
+  }
+  // ondinhas do som saindo da cabaça (o FX grande é kaua_onda no fx.js)
+  function somFX(p,M,sk,P){
+    p.id(); const a=rad(P.bb!==undefined?P.bb:176), c={x:sk.wrF.x+Math.sin(a)*4-Math.cos(a)*-5.4, y:sk.wrF.y+Math.cos(a)*4+Math.sin(a)*5.4}, n=Math.round(P.som);
+    for(let k=0;k<n;k++){ const r=10+k*7, col=k===0?M.smear[0]:k===1?M.trail[1]:M.trail[2];
+      for(let j=-3;j<3;j++){ const a0=j*0.26, a1=(j+1)*0.26; p.F(col); p.cap({x:c.x+Math.cos(a0)*r,y:c.y+Math.sin(a0)*r*0.8},{x:c.x+Math.cos(a1)*r,y:c.y+Math.sin(a1)*r*0.8},2.2-k*0.4,2.2-k*0.4); } }
+    p.F(M.trail[1]); p.rect(c.x+24,c.y-18,2,6); p.ell(c.x+22.6,c.y-12,2,1.6); p.rect(c.x+30,c.y-26,2,6); p.ell(c.x+28.6,c.y-20,2,1.6);
+  }
+  // giro do corpo inteiro: spin 1 = anel horizontal (2.5D, em volta da cintura), spin 2 = círculo vertical (mortal)
+  function spinFX(p,M,sk,P){
+    p.id(); const R=P.lua?M.lua:M.trail, c={x:sk.hip.x,y:sk.hip.y+(P.spin===1?-12:0)}, rx=P.spin===1?36:38, ry=P.spin===1?11:38, a0=P.sp0||0, a1=P.sp1||300, n=18;
+    const band=(r0,r1,col,f0)=>{ const pts=[]; for(let k=0;k<=n;k++){ const t=k/n, aa=rad(a0+(a1-a0)*t); pts.push([c.x+Math.cos(aa)*rx*r1,c.y+Math.sin(aa)*ry*r1]); }
+      for(let k=n;k>=0;k--){ const t=k/n, aa=rad(a0+(a1-a0)*t), rr=r1-(r1-r0)*Math.max(0,t-f0)/(1-f0); pts.push([c.x+Math.cos(aa)*rx*rr,c.y+Math.sin(aa)*ry*rr]); } p.F(col); p.poly(pts); };
+    band(0.8,1.08,R[2],0); band(0.86,1.02,R[1],0.2); band(0.92,0.99,R[0],0.5);
+  }
   function beard(p,M){ p.F(M.hair[1]); p.poly([[7.8,-4],[12,-4.4],[11.4,0.6],[8.6,1]]); p.F(M.hair[2]); p.rect(8.6,-0.4,2.6,1); p.poly([[7,-8.6],[12.6,-8.8],[13,-7.2],[7.4,-7]]); }
   const cache=PIX.cache();
-  function frame(skin,anim,fi,step=5){
-    const K=PIX.getK(); if(!ANIMS[anim]) anim='idle'; const key=skin+anim+fi+step+'@'+K; if(cache.has(key)) return cache.get(key);
+  function frame(skin,anim,fi,step=5,modelo=''){
+    const K=PIX.getK(); if(!ANIMS[anim]) anim='idle'; modelo=modelo==='pes'?'':(modelo||''); const key=skin+'|'+modelo+'|'+anim+fi+step+'@'+K; if(cache.has(key)) return cache.get(key);
     if(cache.size>600) cache.delete(cache.keys().next().value);
-    const P=poseOf(anim,fi), M=mats(skin), sk=skeleton(P,BODY);
+    const P=poseOf(anim,fi); P.modelo=modelo; const M=mats(skin,modelo), sk=skeleton(P,BODY);
     const kB=P.kick==='B', hp=kB?sk.hipB:sk.hipF, an=kB?sk.ankleB:sk.ankleF, kn=kB?sk.kneeB:sk.kneeF;
     const d=Math.hypot(an.x-kn.x,an.y-kn.y)||1, kt={x:an.x+(an.x-kn.x)/d*8,y:an.y+(an.y-kn.y)/d*8};
     // golpes de mão (kit comum): rastro e estrela no punho, girando no ombro
@@ -465,12 +556,62 @@ const CAPO=(function(){
     const sm={noShade:true,smear:true,draw:(c,u)=>smearArc(pen(c,u),M,P.kick?hp:sk.shF,tip,P.sa,P.smear>=2.5?22:15)};
     if(kB){ parts[1]={back:true,draw:()=>{}}; parts.splice(4,0,{draw:(c,u)=>leg(pen(c,u),M,sk,false,P)}); }
     if(P.smear>=0.5) parts.splice(kB?4:4,0,sm);
+    if(P.spin>=0.5) parts.unshift({noShade:true,smear:true,draw:(c,u)=>spinFX(pen(c,u),M,sk,P)});
+    if(P.prop==='berimbau') parts.push({draw:(c,u)=>berimbau(pen(c,u),M,sk,P)});
     parts.push({draw:(c,u)=>arm(pen(c,u),M,sk,true,P)});
+    if(P.som>=0.5) parts.push({noShade:true,smear:true,draw:(c,u)=>somFX(pen(c,u),M,sk,P)});
     if(P.impact>=0.5) parts.push({noShade:true,smear:true,draw:(c,u)=>{ const p=pen(c,u); p.id(); star(p,tip,P.impact>=2?16:11,M.smear[1],M.smear[0]); }});
-    const cv=compose({FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash>=0.5,rim:RIM}); if(step>=4) thick(cv);
+    const cv=compose({view:P,FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash>=0.5,rim:RIM}); if(step>=4) thick(cv);
     const sc=q=>({x:q.x*K,y:q.y*K});
     cv._tip=sc(P.kick?tip:sk.wrF); cv._hand=sc(sk.wrF); cv._mouth=sc(sk.H(16,-5)); cv._head=sc(sk.H(4.5,-33.6)); cv._hip=sc(sk.hip);
     cache.set(key,cv); return cv;
   }
-  return {FW,FH,GROUND,AX,SKINS,ANIMS,NAMES,poseOf,frame,mats};
+  MOVESET.cine(ANIMS.combo); MOVESET.cine(ANIMS.comboB); // combo 2.5D: quina na antecipação, 2 quadros de rastro, follow-through
+  /* Contrato do elenco (src/art/sprites.ts): frameM(skin, modelo, anim, fi) = quadro com o equipamento do modelo;
+     armaIcon(modelo, px) = ícone só do item daquele modelo (pés, tornozeleira, corda, abadá). */
+  function frameM(skin,modelo,anim,fi,step=5){ return frame(skin,anim,fi,step,modelo||''); }
+  // anel em 3/4 (metade de trás primeiro, depois a da frente por cima): segmentos de cápsula numa elipse
+  function ring(p,c,rx,ry,w,colB,colF,hiF,mid){
+    const n=20, pt=k=>{ const t=k/n*Math.PI*2; return {x:c.x+Math.cos(t)*rx,y:c.y+Math.sin(t)*ry}; };
+    for(let k=n/2;k<n;k++){ p.F(colB); p.cap(pt(k),pt(k+1),w,w); }
+    if(mid) mid();
+    for(let k=0;k<n/2;k++){ p.F(colF); p.cap(pt(k),pt(k+1),w,w); }
+    if(hiF) for(let k=2;k<n/2-3;k++){ p.F(hiF); p.cap(pt(k),pt(k+1),w*0.35,w*0.35); }
+  }
+  function armaIcon(modelo,px=64){
+    modelo=modelo||'pes'; const M=mats('media',modelo);
+    return ARMAS_ICON.tool('capo|'+modelo,M,(p,base,ang)=>{ p.id();
+      if(modelo==='guizos'){
+        // tornozeleira de couro com guizos dourados + faíscas ciano
+        const c={x:40,y:36};
+        ring(p,c,18,6.4,4.6,M.couro[3],M.couro[1],M.couro[0],null);
+        [0.16,0.32,0.5,0.68,0.84].forEach(f=>{ const t=f*Math.PI, q={x:c.x+Math.cos(t)*18,y:c.y+Math.sin(t)*6.4}, g={x:q.x,y:q.y+5};
+          p.F(M.gold[2]); p.cap(q,g,1,1); p.F(M.gold[3]); p.circle(g,3.4); p.F(M.gold[1]); p.circle(g,2.8); p.F(M.gold[2]); p.rect(g.x-2.4,g.y+0.6,4.8,1.6);
+          p.F(M.gold[0]); p.rect(g.x-1.6,g.y-1.8,1.4,1.2); p.F(M.gold[3]); p.rect(g.x-0.5,g.y+0.8,1,1.8); });
+        star(p,{x:63,y:22},7,M.faisca[1],M.faisca[0]); star(p,{x:17,y:24},5,M.faisca[2],M.faisca[0]); star(p,{x:66,y:50},4,M.faisca[1],M.faisca[0]);
+      } else if(modelo==='corda'){
+        // arame de berimbau enrolado em espiras, ponta solta com a cabaça pendurada
+        const c={x:34,y:24}; for(let k=0;k<4;k++){ const ck={x:c.x,y:c.y+k*5}; ring(p,ck,14,4.6,2.2,M.wire[3],M.wire[1],M.wire[0],null); }
+        p.F(M.wire[3]); p.cap({x:48,y:39},{x:56,y:46},2.2,2.2); p.cap({x:56,y:46},{x:58,y:52},2.2,2.2); p.F(M.wire[1]); p.cap({x:48,y:39},{x:56,y:46},1.1,1.1); p.cap({x:56,y:46},{x:58,y:52},1.1,1.1);
+        const g={x:58,y:61}; p.F(M.cabaca[3]); p.circle(g,9); p.F(M.cabaca[1]); p.circle(g,8); p.F(M.cabaca[2]); p.ell(g.x+1.6,g.y+2,6,4.6);
+        p.F(M.cabaca[0]); p.ell(g.x-3.2,g.y-3,2.6,1.8); p.F(M.wood[3]); p.ell(g.x,g.y-7.4,3.4,1.6); p.F(M.band[1]); p.rect(g.x-3,g.y-9,6,1.6);
+      } else if(modelo==='abada_lunar'){
+        // abadá dobrado: branco de luar, listra e cordão carmim, lua crescente brilhando
+        const R=M.abada, X=M.abadaX;
+        p.F(R[3]); p.poly([[12,30],[68,30],[70,34],[70,58],[66,62],[14,62],[10,58],[10,34]]);
+        p.F(R[1]); p.poly([[12,31],[68,31],[69,34],[69,57],[66,60],[14,60],[11,57],[11,34]]);
+        p.F(X[2]); p.rect(11,52,58,6); p.F(R[2]); p.rect(12,56,56,3); p.F(R[2]); p.rect(11,44,58,1.6); p.F(X[1]); p.rect(12,41,56,2.6); p.F(R[0]); p.rect(14,33,52,2.2); p.F(X[0]); p.rect(18,33,18,1.2);
+        p.F(R[2]); p.rect(11,36,58,1.2); [20,26,32,48,54,60].forEach(x=>p.rect(x,31,0.9,5));
+        p.F(M.carmim[2]); p.rect(61,31,4.6,29); p.F(M.carmim[1]); p.rect(61.6,31,3,29); p.F(M.carmimX[0]); p.rect(62,34,1,7);
+        p.F(M.carmim[2]); p.cap({x:40,y:35},{x:36,y:50},2.4,2.2); p.cap({x:42,y:35},{x:46,y:51},2.4,2.2); p.F(M.carmim[1]); p.cap({x:40,y:35},{x:36,y:50},1.4,1.2); p.cap({x:42,y:35},{x:46,y:51},1.4,1.2);
+        p.F(M.carmim[1]); p.circle({x:41,y:35},2.6); p.F(M.carmimX[0]); p.rect(40,33.6,1.2,1);
+        const cc={x:26,y:47}; crescent(p,cc,8.4,-0.5,M.lua[3]); crescent(p,cc,7.4,-0.5,M.lua[2]); crescent(p,{x:cc.x-0.6,y:cc.y-0.6},6.6,-0.5,M.lua[1]); p.F(M.lua[0]); p.rect(cc.x-5.4,cc.y-2.4,1.4,3.4);
+        star(p,{x:16,y:26},4,M.lua[1],M.lua[0]); star(p,{x:36,y:24},3,M.lua[1],M.lua[0]);
+      } else {
+        // pés descalços (par): o de trás um pouco acima
+        barefoot(p,M,{x:30,y:38},-0.18,2.1,false); barefoot(p,M,{x:38,y:52},-0.18,2.3,false);
+      }
+      p.id(); },px);
+  }
+  return {FW,FH,GROUND,AX,SKINS,ANIMS,NAMES,poseOf,frame,frameM,armaIcon,mats};
 })();

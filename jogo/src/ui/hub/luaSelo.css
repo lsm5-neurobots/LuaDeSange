@@ -1,0 +1,23 @@
+/* Selo da Lua de Sangue no Hub */
+/* ---------- selo da Lua de Sangue (CTA, modal de mapas, cartões) ---------- */
+.lua-ic { fill: currentColor; flex: none }
+.lua-selo { display: inline-flex; align-items: center; gap: 6px; font-family: var(--f-pix); color: var(--muted) }
+.hb-luawrap { position: fixed; z-index: 6; right: var(--g, 14px); bottom: calc(max(16px, env(safe-area-inset-bottom, 0px)) + 86px); max-width: calc(100vw - 28px); pointer-events: auto }
+.lua-selo.cta { max-width: 100%; padding: 3px 10px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: rgba(16, 8, 30, .9); border: 2px solid var(--edge); border-radius: 999px; box-shadow: 2px 2px 0 var(--edge); clip-path: none }
+.lua-selo b { font-weight: 400; overflow: hidden; text-overflow: ellipsis }
+.lua-selo.cta.on { color: #fff; background: linear-gradient(90deg, #c0123a, #ff2e4d); box-shadow: 2px 2px 0 var(--edge), 0 0 18px rgba(255, 46, 77, .6); animation: luaPulse 2s ease-in-out infinite }
+.lua-selo.cta.on .lua-ic { color: #ffd0d8 }
+@keyframes luaPulse { 50% { box-shadow: 2px 2px 0 var(--edge), 0 0 28px rgba(255, 46, 77, .9) } }
+.lua-selo.banner { display: flex; gap: 10px; margin: 0 0 12px; padding: 8px 12px; font-size: 13px; border: 2px solid var(--line); border-radius: 10px; background: rgba(8, 3, 16, .45) }
+.lua-selo.banner span { display: grid; gap: 2px; min-width: 0 }
+.lua-selo.banner small { font-family: var(--f-body); font-size: 12px; color: var(--muted) }
+.lua-selo.banner.on { color: #fff; border-color: #ff2e4d; background: linear-gradient(90deg, rgba(192, 18, 58, .55), rgba(40, 6, 20, .6)); box-shadow: 0 0 18px rgba(255, 46, 77, .35) }
+.lua-selo.banner.on .lua-ic { width: 22px; height: 22px; color: #ff5a6a }
+.lua-selo.banner.on small { color: #ffd0d8 }
+.lua-fita { position: absolute; right: 8px; top: 8px; display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; font-family: var(--f-pix); font-size: 11px; color: #fff;
+  background: #c0123a; border: 2px solid var(--edge); border-radius: 4px; box-shadow: 0 0 12px rgba(255, 46, 77, .7) }
+@media (max-width: 760px), (orientation: portrait) and (max-width: 900px) {
+  .hb-luawrap { left: 12px; right: 12px; bottom: calc(max(10px, env(safe-area-inset-bottom, 0px)) + 80px); display: flex; justify-content: center }
+}
+@media (prefers-reduced-motion: reduce) { .lua-selo.cta.on { animation: none } }

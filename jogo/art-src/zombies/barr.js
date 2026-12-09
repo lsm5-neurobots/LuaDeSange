@@ -437,7 +437,7 @@ const BARR=(function(){
       parts.push({draw:(c,u)=>drawArm(c,u,M,sk,P,true)});
       if(P.burp) parts.push({noShade:true, noRim:true, smear:true, draw:(c,u)=>drawBurp(c,u,M,sk,P)});
     }
-    const cv=compose({FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]}); if(step>=4) heavyOutline(cv);
+    const cv=compose({view:P,FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]}); if(step>=4) heavyOutline(cv);
     const sc=q=>({x:q.x*K,y:q.y*K}); cv._belly=sc(sk.bc); cv._bellyR=BRX*sk.bs*K; cv._glow=P.glow; cv._eye=sc(sk.H(7.6,-10)); cv._mouth=sc(sk.H(10,-2)); cv._head=sc(sk.H(2,-10)); cv._hand=sc(sk.wrF);
     cache.set(key,cv); if(cache.size>900) cache.delete(cache.keys().next().value);
     return cv;

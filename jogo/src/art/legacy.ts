@@ -30,7 +30,7 @@ export interface ArtExp {
   PIX: any; TWEEN: any; GORE: any; BATON: any; VIGIA: Factory;
   ERR: Factory; RAS: Factory; COR: Factory; CUSP: Factory; GRIT: Factory; BARR: Factory; SALT: Factory;
   BRUT: Factory; ACOU: Factory; OBJ: any; BAU: any; PUZZLE: any; MAP: any;
-  /** coletáveis (recursos, projeto, chave) — opcional até a arte existir */
+  /** coletáveis (recursos, projeto) — opcional até a arte existir */
   ITEMS?: any;
 }
 

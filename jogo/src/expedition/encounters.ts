@@ -284,7 +284,7 @@ export function makeEncounters(w: World, stage: HTMLElement): EncounterRuntime {
           continue;
         }
         if (e.state === 'talk' || e.state === 'choice' || e.state === 'thanks') { anim(e, 'idle', dt); continue; }
-        if (e.state === 'thanksWait' && !w.pzOpen && !dlg) { startThanks(e); continue; }
+        if (e.state === 'thanksWait' && !w.pzOpen && !w.bauPz && !dlg) { startThanks(e); continue; }
         // segue o squad (atrás de quem estiver mais pra trás)
         if (e.state === 'mission' || e.state === 'follow' || e.state === 'roll' || e.state === 'thanksWait') {
           const alive = w.fs.filter((f) => !f.down), rear = alive.length ? Math.min(...alive.map((f) => f.x)) : L.x;

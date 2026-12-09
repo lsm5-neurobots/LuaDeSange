@@ -244,6 +244,11 @@ const COR=(function(){
     p.F(M.pants[3]); p.cap(off(lerp(hip,knee,0.1),n,0.6),off(lerp(knee,ank,0.7),n2,0.6),0.7,0.6);
     p.F(M.pants[2]); [0.35,0.6].forEach(t=>{ const q=lerp(hip,knee,t); p.cap(off(q,n,-3.4),off(lerp(hip,knee,t+0.08),n,-0.6),0.9,0.7); });
     p.F(M.pants[0]); const q0=lerp(hip,knee,0.22); p.cap(off(q0,n,-3),off(lerp(hip,knee,0.3),n,-1.2),0.8,0.7);
+    // faixa refletiva lateral da jogger (pega a lua: dá leitura de volume à perna escura) + luz na canela e vinco do joelho
+    p.F(M.refl[2]); p.cap(off(lerp(hip,knee,0.08),n,-2.4),off(knee,n,-2.2),0.9,0.8); p.cap(off(knee,n2,-2.2),off(lerp(knee,ank,0.8),n2,-2.4),0.8,0.8);
+    p.F(M.refl[1]); p.cap(off(lerp(hip,knee,0.14),n,-2.6),off(lerp(hip,knee,0.5),n,-2.4),0.6,0.6); if(front){ p.F(M.refl[0]); p.rect(off(lerp(hip,knee,0.2),n,-2.6).x-0.4,off(lerp(hip,knee,0.2),n,-2.6).y,0.8,1.2); }
+    p.F(M.pants[0]); p.cap(off(lerp(knee,ank,0.2),n2,-1.6),off(lerp(knee,ank,0.55),n2,-1.8),0.8,0.7);
+    p.F(M.pants[3]); p.cap(off(lerp(hip,knee,0.86),n,1.2),off(lerp(hip,knee,0.96),n,-1.4),0.8,0.7);
     // punho elástico
     const cf=lerp(knee,ank,0.84); p.F(M.pants[3]); p.cap(off(cf,n2,-3.2),off(cf,n2,3.2),1.6,1.6);
     // canela à mostra
@@ -433,7 +438,7 @@ const COR=(function(){
       {draw:(c,u)=>drawHead(c,u,M,sk,P,form)},
       {draw:(c,u)=>drawJaw(c,u,M,sk,P)},
       {draw:(c,u)=>drawArm(c,u,M,sk,P,true,form)});
-    const cv=compose({FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]}); if(step>=4) heavyOutline(cv);
+    const cv=compose({view:P,FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]}); if(step>=4) heavyOutline(cv);
     const sc=q=>({x:q.x*K,y:q.y*K}); cv._eye=sc(sk.H(8,-13)); cv._mouth=sc(sk.H(9,-4)); cv._hand=sc(sk.wrF); cv._head=sc(sk.H(2,-16)); cv._hip=sc(sk.hip); cv._feet=[sc(sk.ankleF),sc(sk.ankleB)];
     cache.set(key,cv); if(cache.size>900) cache.delete(cache.keys().next().value);
     return cv;

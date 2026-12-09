@@ -1,11 +1,9 @@
 // Bus de eventos tipado. Telas e sistemas conversam por aqui sem se importar entre si.
 import type { ExpeditionResult } from '../expedition/types';
-import type { AttackReport } from '../game/bloodmoon';
 
 export interface GameEvents {
   'state:changed': void;
   'expedition:finished': ExpeditionResult;
-  'bloodmoon:attack': AttackReport;
   'toast': { text: string; ms?: number };
 }
 

@@ -5,6 +5,7 @@ import { CONQUISTAS } from '../src/data/conquistas';
 import { LEMBRANCA, LEMBRANCAS } from '../src/data/lembrancas';
 import { buildExpedition } from '../src/game/team';
 import { migrate } from '../src/game/state';
+import { CONQ_PREMIO } from '../src/data/balance';
 import { fresh, result } from './helpers';
 
 const nunca = () => 0.999;
@@ -24,9 +25,9 @@ describe('conquistas', () => {
     const r = applyExpedition(s, result({ abatesPorTipo: { errante: 10 } }), nunca);
     expect(r.conquistas).toContain('Caçador de Errantes I');
     expect(conqStatus(s, 'z_errante_100')).toBe('pronta');
-    const sucata = s.res.sucata;
+    const f0 = s.res.fichas;
     expect(claimConquista(s, 'z_errante_100')).toBe(true);
-    expect(s.res.sucata).toBe(sucata + 10);
+    expect(s.res.fichas).toBe(f0 + CONQ_PREMIO[0].fichas!);
     expect(conqStatus(s, 'z_errante_100')).toBe('resgatada');
     expect(claimConquista(s, 'z_errante_100')).toBe(false);
     expect(conqStatus(s, 'z_errante_1000')).toBe('aberta');
@@ -76,18 +77,17 @@ describe('lembranças', () => {
   });
   it('bônus entram na expedição', () => {
     const s = fresh();
-    const antes = buildExpedition(s, ['hero'], null).bonus;
+    const antes = buildExpedition(s).bonus;
     s.lembrancas = { lb_galo: 1, lb_torre: 1, lb_fitinha: 1 };
-    expect(lembrancaBonus(s)).toMatchObject({ dano: 0.04, vida: 0.04, chaves: 1 });
-    const b = buildExpedition(s, ['hero'], null).bonus;
+    expect(lembrancaBonus(s)).toMatchObject({ dano: 0.04, vida: 0.04, dica: 1 });
+    const b = buildExpedition(s).bonus;
     expect(b.dano).toBeCloseTo(antes.dano + 0.04);
     expect(b.vida).toBeCloseTo(antes.vida + 0.04);
-    expect(b.chaves).toBe(antes.chaves + 1);
+    expect(b.dica).toBe(antes.dica + 1);
   });
-  it('3 por mapa e save antigo migra vitórias', () => {
+  it('3 por mapa; save novo começa sem lembranças', () => {
     for (const m of ['marco_zero', 'olinda', 'pelourinho', 'veropeso', 'lapa']) expect(LEMBRANCAS.filter((l) => l.mapa === m)).toHaveLength(3);
-    const s = migrate({ hero: { nome: 'x' }, vencidos: ['marco_zero'] })!;
-    expect(s.statsMapa.marco_zero.vit).toBe(1);
+    const s = migrate({ ...fresh(), hero: { nome: 'x' } })!;
     expect(s.lembrancas).toEqual({});
   });
 });

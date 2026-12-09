@@ -538,7 +538,7 @@ const ARIRANHA=(function(){
       if(P.wave>=0.5) parts.push({noShade:true, smear:true, noRim:true, draw:(c,u)=>drawWave(c,u,M,sk,P)});
     }
     if(P.splash||P.bub||P.dust) parts.push({noShade:true, smear:true, noRim:true, draw:(c,u)=>drawWater(c,u,M,sk,P)});
-    PIX.setK(K2); let cv; try { cv=compose({FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]}); } finally { PIX.setK(K); }
+    PIX.setK(K2); let cv; try { cv=compose({view:P,FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]}); } finally { PIX.setK(K); }
     if(step>=4) heavyOutline(cv);
     const sc=q=>({x:q.x*K2,y:q.y*K2}); cv._eye=sc(sk.H(6.6,-5.6)); cv._mouth=sc(sk.H(12,2.4)); cv._hand=sc(sk.wrF); cv._head=sc(sk.H(5,-3)); cv._tail=sc(sk.tail[TS]);
     cache.set(key,cv); if(cache.size>900) cache.delete(cache.keys().next().value);

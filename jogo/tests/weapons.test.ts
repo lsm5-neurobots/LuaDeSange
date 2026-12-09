@@ -1,39 +1,58 @@
 import { describe, it, expect } from 'vitest';
 import {
   craftBlock, craft, equip, equipped, craftCost, bestOwned, tierCap, forcaCap, upgradeBlock, upgradeTier, upgradeCost,
-  forjaBlock, forja, forjaCost, addFoundWeapon, addProjeto, MAX_COPIAS, nextTierOf,
+  forjaBlock, forja, forjaCost, addFoundWeapon, addProjeto, MAX_COPIAS, nextTierOf, oficinaLv,
 } from '../src/game/weapons';
+import type { GameState } from '../src/game/state';
 import { recipe, forcaMult, PROJETOS_TIER, FORCA_MAX } from '../src/data/weapons';
-import { fresh, rich, setStruct } from './helpers';
+import { fresh, rich } from './helpers';
+
+/** Oficina no nível nv (sem abrigo: 1 + mapas vencidos). */
+const MAPAS = ['marco_zero', 'olinda', 'pelourinho', 'veropeso', 'lapa', 'amazonia', 'pantanal'];
+function setOficina(s: GameState, nv: number): void { s.vencidos = MAPAS.slice(0, Math.max(0, nv - 1)); }
 
 describe('oficina: fabricar (só comum)', () => {
   it('craftBlock: oficina, projeto, recursos e cópias', () => {
     const s = rich(fresh());
-    expect(craftBlock(s, 'bastao')).toBe('serralheria'); // sem oficina
-    setStruct(s, 'serralheria', 5);
+    expect(craftBlock(s, 'pistola')).toBe('projeto'); // oficina nv 1 já fabrica o bastão comum
+    s.projetos.push('laser');
+    expect(craftBlock(s, 'laser')).toBe('serralheria'); // laser pede oficina 3
+    setOficina(s, 5);
     expect(craftBlock(s, 'pistola')).toBe('projeto');
     s.projetos.push('pistola');
     expect(craftBlock(s, 'pistola')).toBeNull();
     expect(craftBlock(s, 'bastao')).toBeNull(); // tem 1, cabe mais 1
     craft(s, 'bastao');
     expect(craftBlock(s, 'bastao')).toBe('max');
-    const p = fresh(); setStruct(p, 'serralheria', 5); p.res.sucata = 0;
+    const p = fresh(); setOficina(p, 5); p.res.fichas = 0;
     expect(craftBlock(p, 'bastao')).toBe('recursos');
   });
   it('craft cria arma comum força 1, cobra e não mexe no equipado', () => {
     const s = fresh();
-    setStruct(s, 'serralheria', 1);
-    s.res.madeira = 100; s.res.sucata = 100;
+    setOficina(s, 1);
+    s.res.fichas = 100;
     const custo = craftCost(s, 'bastao', 'comum');
     const it = craft(s, 'bastao')!;
     expect(it.tier).toBe('comum');
     expect(it.nv).toBe(1);
     expect(s.armas).toHaveLength(2);
     expect(s.equip.hero).toBe('w-inicial');
-    expect(s.res.sucata).toBe(100 - (custo.sucata ?? 0));
+    expect(s.res.fichas).toBe(100 - (custo.fichas ?? 0));
+  });
+  it('oficina sobe com os mapas vencidos (1..5)', () => {
+    const s = fresh();
+    expect(oficinaLv(s)).toBe(1);
+    s.vencidos = ['marco_zero'];
+    expect(oficinaLv(s)).toBe(2);
+    setOficina(s, 9);
+    expect(oficinaLv(s)).toBe(5);
+    const h = fresh();
+    h.heroLv = 4; expect(oficinaLv(h)).toBe(2); // ou pelo nível do herói (o maior dos dois)
+    h.heroLv = 13; expect(oficinaLv(h)).toBe(5);
   });
   it('craft bloqueado retorna null e não cobra', () => {
     const s = fresh();
+    s.res.fichas = 0;
     const antes = { ...s.res };
     expect(craft(s, 'bastao')).toBeNull();
     expect(s.res).toEqual(antes);
@@ -43,38 +62,39 @@ describe('oficina: fabricar (só comum)', () => {
 describe('oficina: evoluir raridade com projetos', () => {
   it('tierCap segue o nível da oficina', () => {
     const s = fresh();
-    expect(tierCap(s, 'bastao')).toBeNull();
-    setStruct(s, 'serralheria', recipe('bastao', 'incomum').serralheria);
+    expect(tierCap(s, 'bastao')).toBe('comum');
+    expect(tierCap(s, 'laser')).toBeNull();
+    setOficina(s, recipe('bastao', 'incomum').serralheria);
     expect(tierCap(s, 'bastao')).toBe('incomum');
-    setStruct(s, 'serralheria', 5);
+    setOficina(s, 5);
     expect(tierCap(s, 'bastao')).toBe('lunar');
     expect(tierCap(s, 'laser')).toBe('lunar');
   });
   it('upgradeBlock: oficina → projeto → recursos → livre', () => {
     const s = rich(fresh());
-    setStruct(s, 'serralheria', recipe('bastao', 'incomum').serralheria - 1);
+    setOficina(s, recipe('bastao', 'incomum').serralheria - 1);
     expect(upgradeBlock(s, 'w-inicial')).toBe('serralheria');
-    setStruct(s, 'serralheria', 5);
+    setOficina(s, 5);
     expect(upgradeBlock(s, 'w-inicial')).toBe('projeto');
     addProjeto(s, 'bastao', PROJETOS_TIER.incomum);
     expect(upgradeBlock(s, 'w-inicial')).toBeNull();
-    const p = fresh(); setStruct(p, 'serralheria', 5); addProjeto(p, 'bastao', 5); p.res.sucata = 0;
+    const p = fresh(); setOficina(p, 5); addProjeto(p, 'bastao', 5); p.res.fichas = 0;
     expect(upgradeBlock(p, 'w-inicial')).toBe('recursos');
   });
   it('upgradeTier mantém id/equipamento, gasta projetos e recursos, para no lunar', () => {
     const s = rich(fresh());
-    setStruct(s, 'serralheria', 5);
-    addProjeto(s, 'bastao', 17); // incomum 2 + raro 5 + lunar 10
+    setOficina(s, 5);
+    addProjeto(s, 'bastao', 7); // incomum 1 + raro 2 + lunar 4
     const custo = upgradeCost(s, s.armas[0]);
-    const antes = s.res.sucata;
+    const antes = s.res.fichas;
     const w = upgradeTier(s, 'w-inicial')!;
     expect(w.id).toBe('w-inicial');
     expect(w.tier).toBe('incomum');
     expect(s.equip.hero).toBe('w-inicial');
-    expect(s.projetosQtd.bastao).toBe(15);
-    expect(s.res.sucata).toBe(antes - (custo.sucata ?? 0));
-    upgradeTier(s, 'w-inicial'); // raro (−5)
-    upgradeTier(s, 'w-inicial'); // lunar (−10)
+    expect(s.projetosQtd.bastao).toBe(6);
+    expect(s.res.fichas).toBe(antes - (custo.fichas ?? 0));
+    upgradeTier(s, 'w-inicial'); // raro (−2)
+    upgradeTier(s, 'w-inicial'); // lunar (−4)
     expect(w.tier).toBe('lunar');
     expect(s.projetosQtd.bastao).toBe(0);
     expect(nextTierOf(w)).toBeNull();
@@ -86,21 +106,20 @@ describe('oficina: evoluir raridade com projetos', () => {
 describe('oficina: forjar força', () => {
   it('forcaCap = nível da oficina + 1 (máx 5 fora da forja lunar)', () => {
     const s = fresh();
-    expect(forcaCap(s)).toBe(1);
-    setStruct(s, 'serralheria', 2);
+    expect(forcaCap(s)).toBe(2);
+    setOficina(s, 2);
     expect(forcaCap(s)).toBe(3);
-    setStruct(s, 'serralheria', 5);
+    setOficina(s, 5);
     expect(forcaCap(s)).toBe(5);
   });
   it('forja sobe a força até o teto da oficina e cobra', () => {
     const s = rich(fresh());
-    expect(forjaBlock(s, 'w-inicial')).toBe('serralheria');
-    setStruct(s, 'serralheria', 1);
-    const c = forjaCost(s, s.armas[0]), antes = s.res.sucata;
+    setOficina(s, 1);
+    const c = forjaCost(s, s.armas[0]), antes = s.res.fichas;
     expect(forja(s, 'w-inicial')!.nv).toBe(2);
-    expect(s.res.sucata).toBe(antes - (c.sucata ?? 0));
+    expect(s.res.fichas).toBe(antes - (c.fichas ?? 0));
     expect(forjaBlock(s, 'w-inicial')).toBe('serralheria');
-    setStruct(s, 'serralheria', 5);
+    setOficina(s, 5);
     forja(s, 'w-inicial'); forja(s, 'w-inicial'); forja(s, 'w-inicial');
     expect(s.armas[0].nv).toBe(5);
     expect(forjaBlock(s, 'w-inicial')).toBe('lunar'); // ★6+ só com a arma lunar
@@ -108,11 +127,11 @@ describe('oficina: forjar força', () => {
   it('forja lunar: arma lunar com Oficina nv 5 vai de ★5 a ★10, cobrando fragmentos', () => {
     const s = rich(fresh());
     s.armas[0] = { id: 'w-inicial', familia: 'laser', tier: 'lunar', nv: 5 };
-    s.res.sucata = 5000; // forja lunar: 80 × k de sucata (1200 no total)
-    setStruct(s, 'serralheria', 4);
+    s.res.fichas = 5000; // forja lunar: FORJA_LUNAR × k fichas (4500 no total)
+    setOficina(s, 4);
     expect(forcaCap(s, s.armas[0])).toBe(5);
     expect(forjaBlock(s, 'w-inicial')).toBe('serralheria');
-    setStruct(s, 'serralheria', 5);
+    setOficina(s, 5);
     expect(forcaCap(s, s.armas[0])).toBe(FORCA_MAX);
     expect(forjaCost(s, s.armas[0]).fragmento_lunar).toBe(1);
     const frag = s.res.fragmento_lunar;
@@ -151,7 +170,16 @@ describe('armas achadas e equipar', () => {
     const base = craftCost(s, 'bastao', 'incomum');
     s.recs.push({ id: 'r', tipo: 'serralheiro', skin: 'media', nome: 'S', lv: 1, xp: 0 });
     const desc = craftCost(s, 'bastao', 'incomum');
-    expect(desc.sucata!).toBeLessThan(base.sucata!);
+    expect(desc.fichas!).toBeLessThan(base.fichas!);
+  });
+  it('pedreira barateia só a forja; fragmento lunar nunca tem desconto', () => {
+    const s = fresh();
+    const base = forjaCost(s, s.armas[0]);
+    s.recs.push({ id: 'p', tipo: 'pedreira', skin: 'media', nome: 'P', lv: 1, xp: 0 });
+    expect(forjaCost(s, s.armas[0]).fichas!).toBeLessThan(base.fichas!);
+    expect(craftCost(s, 'bastao', 'incomum')).toEqual(craftCost(fresh(), 'bastao', 'incomum'));
+    s.recs.push({ id: 'r', tipo: 'serralheiro', skin: 'media', nome: 'S', lv: 1, xp: 0 });
+    expect(craftCost(s, 'laser', 'lunar').fragmento_lunar).toBe(recipe('laser', 'lunar').custo.fragmento_lunar);
   });
   it('equip: atribui, ignora arma inexistente e move de dono', () => {
     const s = fresh();

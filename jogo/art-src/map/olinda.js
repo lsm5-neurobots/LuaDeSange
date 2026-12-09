@@ -1461,3 +1461,118 @@ function build(){
 const TINT={manha:'rgba(255,196,206,.05)',tarde:'rgba(255,184,96,.08)',anoitecer:'rgba(140,40,110,.16)',noite:'rgba(8,18,60,.05)',lua:'rgba(120,10,26,.4)'}; // tinta sugerida pro cenário (a noite já vem pintada)
 return {TINT,setLight,light:()=>LIGHT,build,mid,midTiles,drawMid,idle:ms=>{ engineIdle=true; return idle(ms); },warm,drawFG,FGI,drawSky,drawLights,AREAS,AID,WINDOWS,LAMPS,BULBS,W,H,BASE,WORLD,OUT,RS,TILE};
 })();
+
+/* =====================================================================
+   GIMMICKS 'olinda_ladeira' e 'olinda_bonecos' — props de encontro (GIMART, art-src/shared/gimart.js)
+   ol_barril: barril pintado de carnaval rolando (4 quadros = meia volta). Âncora no chão.
+   ol_rolante: zumbi folião embolado rolando ladeira abaixo (4 quadros = uma volta). Âncora no chão.
+   ol_estilhaco: barril/zumbi se espatifando (5 quadros). Âncora no chão.
+   ol_bonecoChao: boneco gigante caído no chão (0 normal · 1 brilho de "pegável"). opts.cor = camisa, opts.cor2 = colete.
+   ol_boneco: boneco carregado pela base (pivô = mãos): 0 no ombro · 1 armando · 2 meio do golpe · 3 fim do golpe
+   (pra DIREITA; espelhe). Âncora no pivô (as mãos de quem segura).
+   ol_bonecoPedacos: boneco quebrando — cacos de papel machê, confete, serpentina e espuma (6 quadros). Âncora no chão.
+   Design próprio: cabeção de papel machê de chapéu de palha, bigodão e camisa de frevo — nenhum boneco real copiado.
+   ===================================================================== */
+const GIM_OLINDA=(function(){
+  const PELE={hi:'#ffe0b8',lt:'#f2bc88',b:'#e0a070',dk:'#a8683e',dd:'#6a3a22'};
+  const PALHA={hi:'#fff2b0',lt:'#f2d278',b:'#d8a848',dk:'#a07028',dd:'#5e3e18'};
+  const MAD={hi:'#f2c88a',lt:'#d89a5a',b:'#a8662e',dk:'#74401e',dd:'#42220e'};
+  const CONF=['#ff4a5a','#ffd23f','#3ad0d0','#7af07a','#e83a8a','#5a8aff'];
+  /** boneco em pé, base na origem (y pra cima negativo), altura ~190. R = embrulho de rotação. lying = braços abertos. */
+  function boneco(T,A,R,o,lying){ const {L,tones}=T, c=tones(o.cor||'#e8a03a'), v=tones(o.cor2||'#3a6ad0');
+    // vara de carregar (sai por baixo da armação)
+    A.push(L(MAD.b,R(P=>P.taper(0,-6,0,16,6,5))),L(MAD.lt,R(P=>P.rect(-2,-4,1.6,18)),{ol:false}));
+    // braços de pano (atrás do corpo)
+    const arms=lying?[[-20,-130,-52,-104],[20,-130,52,-104]]:[[-20,-132,-36,-72],[20,-132,36,-72]];
+    A.push(L(c.b,R(P=>arms.forEach(([x1,y1,x2,y2])=>P.taper(x1,y1,x2,y2,14,10)))),L(c.dk,R(P=>arms.forEach(([x1,y1,x2,y2])=>P.taper(x1+(x1<0?2:-2),y1+6,x2+(x2<0?2:-2),y2,4,3))),{ol:false}));
+    A.push(L(PELE.b,R(P=>arms.forEach(([,,x2,y2])=>P.circle(x2,y2+(lying?0:4),7)))),L(PELE.lt,R(P=>arms.forEach(([,,x2,y2])=>P.circle(x2-2,y2+(lying?0:4)-2,3.4))),{ol:false}));
+    // armação/saia comprida
+    A.push(L(c.b,R(P=>P.poly([[-36,0],[-23,-100],[23,-100],[36,0]]))),L(c.lt,R(P=>P.poly([[-30,-2],[-20,-96],[-12,-96],[-18,-2]])),{ol:false}),L(c.dk,R(P=>{ P.poly([[18,-2],[14,-96],[23,-100],[36,0]]); }),{ol:false}),L(c.dd,R(P=>{ [-8,6].forEach(x=>P.taper(x,-92,x*1.4,-6,2,3)); }),{ol:false}));
+    // barra de frevo (ziguezague)
+    A.push(L('#ffd23f',R(P=>P.rect(-36,-12,72,10))),L('#ff4a5a',R(P=>{ for(let x=-36;x<36;x+=8) P.poly([[x,-2],[x+4,-11],[x+8,-2]]); }),{ol:false}),L('#3ad0d0',R(P=>P.rect(-36,-3,72,3)),{ol:false}));
+    // peito/colete + botões
+    A.push(L(v.b,R(P=>P.poly([[-24,-98],[-21,-140],[21,-140],[24,-98]]))),L(v.lt,R(P=>P.poly([[-22,-100],[-19,-138],[-10,-138],[-12,-100]])),{ol:false}),L(v.dk,R(P=>P.poly([[12,-100],[12,-138],[21,-140],[24,-98]])),{ol:false}),L('#ffd23f',R(P=>[-130,-118,-106].forEach(y=>P.circle(0,y,2.4)))));
+    // gola branca franzida
+    A.push(L('#f2f0e8',R(P=>{ for(let k=-3;k<=3;k++) P.circle(k*7,-141,5.6); })),L('#c8c0d0',R(P=>{ for(let k=-3;k<=3;k++) P.circle(k*7+1.4,-139.6,2.4); }),{ol:false}));
+    // cabeção de papel machê
+    A.push(L(PELE.b,R(P=>P.ell(0,-166,30,32))),L(PELE.lt,R(P=>P.ell(-8,-172,18,20)),{ol:false}),L(PELE.hi,R(P=>{ P.ell(-14,-182,6,5); P.ell(-20,-162,3,4); }),{ol:false}),L(PELE.dk,R(P=>P.poly([[18,-190],[30,-166],[24,-146],[12,-138],[22,-160]])),{ol:false}));
+    A.push(L('#2a1a12',R(P=>{ P.ell(-27,-162,6,12); P.ell(27,-162,6,12); })));
+    // rosto: olhos grandes, sobrancelhas, narigão, bochechas, bigodão e sorriso
+    A.push(L('#ffffff',R(P=>{ P.ell(-11,-170,8,9); P.ell(11,-170,8,9); })),L('#1e1430',R(P=>{ P.circle(-9,-169,4); P.circle(13,-169,4); }),{ol:false}),L('#ffffff',R(P=>{ P.circle(-10.4,-170.6,1.4); P.circle(11.6,-170.6,1.4); }),{ol:false}));
+    A.push(L('#2a1a12',R(P=>{ P.taper(-19,-182,-4,-184,3.4,2.6); P.taper(4,-184,19,-182,2.6,3.4); })));
+    A.push(L('#ff8a7a',R(P=>{ P.ell(-19,-154,5,3); P.ell(19,-154,5,3); }),{ol:false,a:.85}));
+    A.push(L(PELE.dk,R(P=>P.ell(1,-158,7,8))),L(PELE.lt,R(P=>P.ell(-1,-161,3,3)),{ol:false}));
+    A.push(L('#5e1a1a',R(P=>P.poly([[-12,-145],[12,-145],[8,-138],[-8,-138]]))),L('#ff8a8a',R(P=>P.ell(0,-140,5,1.6)),{ol:false}));
+    A.push(L('#2a1a12',R(P=>P.poly([[-2,-151],[-10,-153],[-20,-148],[-24,-152],[-16,-157],[-4,-156],[0,-154],[4,-156],[16,-157],[24,-152],[20,-148],[10,-153],[2,-151]]))));
+    // chapéu de palha com fita
+    A.push(L(PALHA.b,R(P=>{ P.ell(0,-192,42,8); P.poly([[-22,-194],[-18,-214],[18,-214],[22,-194]]); })),L(PALHA.lt,R(P=>{ P.ell(-8,-194,26,4); P.rect(-17,-212,12,16); }),{ol:false}),L(PALHA.dk,R(P=>{ for(let k=-3;k<=3;k++) P.rect(k*6-.5,-212,1,16); P.ell(10,-190,24,3); }),{ol:false}),L('#ff4a5a',R(P=>P.rect(-21,-201,42,5))),L('#ffd23f',R(P=>P.rect(-21,-201,42,1.4)),{ol:false}));
+  }
+  return {
+  N:{ol_barril:4, ol_rolante:4, ol_estilhaco:5, ol_bonecoChao:2, ol_boneco:4, ol_bonecoPedacos:6},
+  K:{
+    ol_barril(fi,o,T){ const {L,puffs,DUST,cos,sin}=T, W=70,H=66,cx=32,cy=36,gy=60,r=22, A=[], a=fi*Math.PI/4;
+      // lateral (fundo do barril em perspectiva) + cinta pintada
+      A.push(L(MAD.dk,P=>{ P.circle(cx+8,cy-8,r); P.poly([[cx-r*.7,cy-r*.7],[cx-r*.7+8,cy-r*.7-8],[cx+r*.7+8,cy+r*.7-8],[cx+r*.7,cy+r*.7]]); }));
+      A.push(L('#2a8a5a',P=>P.poly([[cx-r*.2,cy-r*.98],[cx-r*.2+8,cy-r*.98-8],[cx+r*.2+8,cy-r*.98-8],[cx+r*.2,cy-r*.98]]),{ol:false}),L('#ffd23f',P=>P.poly([[cx+r*.55,cy-r*.83],[cx+r*.55+8,cy-r*.83-8],[cx+r*.75+8,cy-r*.66-8],[cx+r*.75,cy-r*.66]]),{ol:false}));
+      // tampo (de frente) girando
+      A.push(L(MAD.b,P=>P.circle(cx,cy,r)),L(MAD.lt,P=>P.circle(cx-3,cy-3,r-6),{ol:false}));
+      A.push(L(MAD.dd,P=>{ for(const off of [-10,-3.4,3.4,10]){ const ex=cos(a), ey=sin(a), nx=-ey, ny=ex, h=Math.sqrt(Math.max(0,(r-3)*(r-3)-off*off)); P.taper(cx+nx*off-ex*h,cy+ny*off-ey*h,cx+nx*off+ex*h,cy+ny*off+ey*h,1.2,1.2); } },{ol:false}));
+      A.push(L('#3e3650',P=>P.ring(cx,cy,r-1.6,r-1.6,3.2)),L('#8a8296',P=>P.ring(cx-.6,cy-.6,r-2.2,r-2.2,1),{ol:false}));
+      A.push(L('#ff4a5a',P=>P.star5(cx+cos(a+1)*9,cy+sin(a+1)*9,4.4,a),{ol:false}));
+      A.push(L(MAD.hi,P=>P.ell(cx-9,cy-11,4,2,-.6),{ol:false}));
+      A.push(...puffs([{x:cx+r+6,y:gy-3,r:5},{x:cx+r+14,y:gy-4,r:3.6}],DUST,{a:.8}));
+      return {W,H,ax:cx,ay:gy,ground:true,ol:'#170b1c',L:A}; },
+
+    ol_rolante(fi,o,T){ const {L,rot,puffs,DUST,tones}=T, W=76,H=72,cx=34,cy=40,gy=64, A=[], R=d=>rot(cx,cy,fi*Math.PI/2,d);
+      const pele={b:'#8aa070',lt:'#b0c890',dk:'#5e7448'}, cam=tones('#e83a8a');
+      A.push(L(pele.b,R(P=>{ P.taper(10,-14,24,-24,7,6); P.taper(-12,14,-20,26,8,7); }))); // braço e perna pra fora
+      A.push(L('#3a3a5a',R(P=>P.circle(-21,27,5))),L(pele.lt,R(P=>P.circle(25,-25,4)),{ol:false}));
+      A.push(L(cam.b,R(P=>P.circle(0,0,21))),L(cam.lt,R(P=>P.ell(-6,-6,12,10)),{ol:false}),L(cam.dk,R(P=>P.ell(7,8,12,9)),{ol:false}));
+      A.push(L('#ffd23f',R(P=>{ P.taper(-18,-6,18,-10,3,3); P.taper(-16,8,16,4,3,3); }),{ol:false}),L('#3ad0d0',R(P=>P.taper(-20,1,20,-3,2,2)),{ol:false}));
+      A.push(L('#2a2238',R(P=>P.poly([[4,10],[14,14],[8,18]])),{ol:false})); // rasgo
+      A.push(L(pele.b,R(P=>P.circle(-10,-14,10))),L(pele.lt,R(P=>P.circle(-12,-16,5)),{ol:false}),L('#2a1a12',R(P=>P.ell(-12,-22,9,4))),L('#ffe14a',R(P=>P.circle(-6,-14,2.4)),{ol:false}),L('#5e1a1a',R(P=>P.rect(-14,-9,6,2)),{ol:false}));
+      A.push(...puffs([{x:cx+26,y:gy-3,r:6},{x:cx+36,y:gy-4,r:4}],DUST,{a:.85}));
+      return {W,H,ax:cx,ay:gy,ground:true,ol:'#170b1c',L:A}; },
+
+    ol_estilhaco(fi,o,T){ const {L,puffs,DUST,rng}=T, W=130,H=110,cx=65,gy=100, A=[], t=fi+1, R=rng(31);
+      const pc=[]; for(let j=0;j<9;j++){ const a=-Math.PI*(.1+R()*.8), v=10+R()*9; pc.push({x:cx+Math.cos(a)*v*t,y:gy-24+Math.sin(a)*v*t+2.6*t*t,r:R()*6+t*.8,k:j%3}); }
+      const st=(p,w,h)=>{ const c=Math.cos(p.r), s=Math.sin(p.r); return [[p.x-c*w-s*h,p.y-s*w+c*h],[p.x+c*w-s*h,p.y+s*w+c*h],[p.x+c*w+s*h,p.y+s*w-c*h],[p.x-c*w+s*h,p.y-s*w-c*h]]; };
+      if(fi===0) A.push(L('#ffffff',P=>P.star4(cx,gy-24,22,16,3)),L('#fff6c8',P=>P.star4(cx,gy-24,12,9,2),{ol:false}));
+      A.push(L(MAD.b,P=>pc.filter(p=>p.k<2).forEach(p=>P.poly(st(p,9,2.6)))),L(MAD.lt,P=>pc.filter(p=>p.k<2).forEach(p=>P.poly(st(p,8,1))),{ol:false}));
+      A.push(L('#3e3650',P=>pc.filter(p=>p.k===2).forEach(p=>P.ring(p.x,p.y,7,3,1.6))));
+      A.push(L('#ff4a5a',P=>pc.forEach((p,j)=>{ if(j%2) P.rect(p.x+5,p.y-4,2,2); }),{ol:false}),L('#ffd23f',P=>pc.forEach((p,j)=>{ if(!(j%2)) P.rect(p.x-5,p.y+3,2,2); }),{ol:false}));
+      A.push(...puffs([{x:cx-16-fi*3,y:gy-6,r:12-fi*1.6},{x:cx+16+fi*3,y:gy-6,r:12-fi*1.6},{x:cx,y:gy-14-fi*2,r:10-fi*1.4}],DUST,{a:fi<3?1:.6}));
+      return {W,H,ax:cx,ay:gy,ground:true,ol:'#170b1c',L:A}; },
+
+    ol_bonecoChao(fi,o,T){ const {L,rot}=T, W=250,H=118,gy=108,bx=24, A=[];
+      A.push(L('#140a10',P=>P.ell(126,gy-4,112,8),{a:.35,ol:false}));
+      boneco(T,A,d=>rot(bx,gy-36,Math.PI/2,d),o,true);
+      if(fi===1) A.push(L('#ffffff',P=>{ P.star4(196,gy-92,12,10,2); P.star4(90,gy-66,7,6,1.4); }),L('#fff6c8',P=>P.star4(196,gy-92,6,5,1),{ol:false}));
+      return {W,H,ax:126,ay:gy,ground:true,ol:'#170b1c',L:A}; },
+
+    ol_boneco(fi,o,T){ const {L,rot}=T, W=400,H=300,px=160,py=222, A=[], ang=[-.3,-.62,.7,1.62][fi];
+      if(fi>=2){ const a0=-.62, a1=ang; // arco de velocidade do golpe
+        A.push(L('#ffffff',P=>{ for(let k=0;k<3;k++){ const rr=150+k*22; P.g.beginPath(); P.g.lineWidth=5-k*1.4; P.g.arc(px,py,rr,a0-Math.PI/2,a1-Math.PI/2-.12); P.g.stroke(); } },{ol:false,a:.75})); }
+      boneco(T,A,d=>rot(px,py,ang,d),o,false);
+      return {W,H,ax:px,ay:py,ground:false,ol:'#170b1c',L:A}; },
+
+    ol_bonecoPedacos(fi,o,T){ const {L,puffs,rng}=T, W=240,H=210,cx=120,gy=200,cy=gy-70, A=[], t=fi+1, R=rng(57);
+      const ESP=['#ffffff','#f2f4ff','#c8d0e8','#8a90b0'];
+      const sh=[]; for(let j=0;j<10;j++){ const a=-Math.PI*(.05+R()*.9), v=16+R()*12; sh.push({x:cx+Math.cos(a)*v*t,y:cy+Math.sin(a)*v*t+3*t*t,r:R()*6+t,s:6+R()*7,k:j%3}); }
+      const cf=[]; for(let j=0;j<46;j++){ const a=-Math.PI*R(), v=12+R()*26; cf.push({x:cx+Math.cos(a)*v*t*.9,y:cy-10+Math.sin(a)*v*t*.8+1.6*t*t,c:j%6,w:R()<.5}); }
+      if(fi===0) A.push(L('#ffffff',P=>P.star4(cx,cy,60,44,6)),L('#fff6c8',P=>P.star4(cx,cy,30,22,3),{ol:false}));
+      // espuma (cresce e some)
+      if(fi<5){ const r=[18,30,36,34,26][fi], al=[1,1,.95,.75,.5][fi];
+        A.push(...puffs([{x:cx,y:cy+4,r},{x:cx-r*.9,y:cy+r*.4,r:r*.7},{x:cx+r*.9,y:cy+r*.3,r:r*.72},{x:cx-r*.3,y:cy-r*.7,r:r*.6},{x:cx+r*.5,y:cy-r*.6,r:r*.55}],ESP,{a:al})); }
+      // cacos de papel machê (pele, palha, camisa)
+      const cols=[PELE,PALHA,{b:o.cor||'#e8a03a',lt:'#fff2cc'}];
+      cols.forEach((C,k)=>A.push(L(C.b,P=>sh.filter(s=>s.k===k).forEach(s=>{ const c=Math.cos(s.r), n=Math.sin(s.r); P.poly([[s.x-c*s.s,s.y-n*s.s],[s.x+n*s.s*.6,s.y-c*s.s*.6],[s.x+c*s.s*.8,s.y+n*s.s*.8],[s.x-n*s.s*.4,s.y+c*s.s*.5]]); }))));
+      A.push(L('#fff2cc',P=>sh.forEach(s=>P.rect(s.x-1.6,s.y-1.6,3,1.4)),{ol:false}));
+      if(fi<2) A.push(L('#ffffff',P=>{ P.ell(cx-30*t,cy-20*t,7,8); P.ell(cx-22*t,cy-20*t,7,8); }),L('#1e1430',P=>{ P.circle(cx-29*t,cy-20*t,3.4); P.circle(cx-21*t,cy-20*t,3.4); },{ol:false})); // os olhos voando
+      // confete e serpentina
+      CONF.forEach((c,k)=>A.push(L(c,P=>cf.filter(p=>p.c===k).forEach(p=>p.w?P.rect(p.x,p.y,3,1.6):P.rect(p.x,p.y,1.6,3)),{ol:false})));
+      if(fi>=1) A.push(L('#ffd23f',P=>{ for(let k=0;k<10;k++){ const x=cx-50+k*6, y=cy-30-fi*8+Math.sin(k*1.3+fi)*6; P.taper(x,y,x+6,cy-30-fi*8+Math.sin((k+1)*1.3+fi)*6,1.6,1.6); } }),L('#3ad0d0',P=>{ for(let k=0;k<9;k++){ const x=cx+6+k*6, y=cy-20-fi*6+Math.cos(k*1.2+fi)*6; P.taper(x,y,x+6,cy-20-fi*6+Math.cos((k+1)*1.2+fi)*6,1.6,1.6); } }));
+      return {W,H,ax:cx,ay:gy,ground:true,ol:'#170b1c',L:A}; },
+  },
+  };
+})();

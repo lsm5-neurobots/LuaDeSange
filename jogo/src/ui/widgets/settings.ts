@@ -1,4 +1,4 @@
-// Modal de Configurações (engrenagem no abrigo e na expedição): presets gráficos + Automático.
+// Modal de Configurações (engrenagem no Hub e na expedição): presets gráficos + Automático.
 import './settings.css';
 import { openModal, type ModalHandle } from './modal';
 import { settings, type Modo } from '../../core/settings';

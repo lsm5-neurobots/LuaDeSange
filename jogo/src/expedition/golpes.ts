@@ -2,6 +2,8 @@
 // e desenha os efeitos procedurais (pixel na grade de 960×540, contorno escuro, rampas com hue shift).
 import { GOLPES, golpeCd, golpeDano, type GolpeId } from '../data/golpes';
 import { TIERS } from '../data/weapons';
+import { ESPECIAL_LIBERA } from '../data/balance';
+import type { KitDef } from '../data/elenco/types';
 import { settings } from '../core/settings';
 import { damageZ, killZ, knock, launch } from './combat';
 import { LMUL, fAnim, setF } from './fighter';
@@ -16,10 +18,27 @@ const EFFS = new WeakMap<World, Eff[]>();
 const effs = (w: World) => { let l = EFFS.get(w); if (!l) { l = []; EFFS.set(w, l); } return l; };
 
 const OUT = '#170b1c';
+/** Ícone (catálogo antigo de golpes) para os especiais do kit; sem par, o ícone cai no losango genérico. */
+const KIT_ICON: Record<string, GolpeId> = {
+  hSpRebatida: 'meia_lua', hSpGiro: 'baque_virado', hSpPlacar: 'meia_lua', gSpBenze: 'benzedura',
+  kSpRoda: 'meia_lua', kSpBerimbau: 'grito_frevo', kSpParafuso: 'baque_virado',
+  tSpPunho: 'mao_trovao', tSpCanhao: 'tiro_laser', tSpMisseis: 'baque_virado',
+  kSpIai: 'corte_lunar', kSpPetalas: 'grito_frevo', kSpDragao: 'corte_lunar',
+  rSpLunar: 'corte_lunar', rSpTornado: 'meia_lua', rSpDespertar: 'esfera_espiral',
+  mrSpCanhao: 'tiro_laser', mrSpAncora: 'meia_lua', mrSpBoiuna: 'baque_virado',
+  ySpTrovao: 'mao_trovao', ySpClones: 'grito_frevo', ySpEsfera: 'esfera_espiral',
+  jSpPerf: 'tiro_laser', jSpChuva: 'grito_frevo', jSpSagrada: 'corte_lunar',
+  zSpTambor: 'tiro_laser', zSpRicochete: 'mao_trovao', zSpSol: 'baque_virado',
+};
 const slots = (f: Fighter): GSlot[] => (f.gs ??= (f.m.golpes ?? []).map((g) => ({ id: g.id, nv: g.nv, cd: 2.5 + rnd() * 2 })));
 
 /** Estado dos golpes pro HUD: nome, cor e fração da recarga (1 = pronto). */
-export function golpeHud(f: Fighter): { id: GolpeId; nome: string; cor: string; pronto: number }[] {
+export function golpeHud(f: Fighter): { id: GolpeId; nome: string; cor: string; pronto: number; cost?: number }[] {
+  const K = f.m.kit as KitDef | undefined;
+  if (K) { // elenco: os 3 especiais do kit (U nv 1, I nv 4, O nv 8), gatilho pelo Focus de cada um
+    const req = [ESPECIAL_LIBERA.spU, ESPECIAL_LIBERA.spI, ESPECIAL_LIBERA.spO], cor = ['#ff5a6a', '#7af0ff', '#b98cff'];
+    return K.specials.map((m, i) => ({ id: (KIT_ICON[m.id] ?? m.id) as GolpeId, nome: m.nome, cor: cor[i], pronto: f.m.lv >= req[i] ? 1 : 0, cost: m.focus ?? 30 }));
+  }
   return slots(f).map((s) => ({ id: s.id, nome: GOLPES[s.id].nome, cor: GOLPES[s.id].cor, pronto: 1 - Math.min(1, s.cd / golpeCd(s.id, s.nv)) }));
 }
 
@@ -448,6 +467,19 @@ function leafEff(f: Fighter): Eff {
       }
     },
   };
+}
+
+/** Visual procedural dos especiais do kit (sem dano: o acerto é o HitEv do kit). */
+export function golpeVisual(w: World, f: Fighter, kind: 'corte' | 'trovao' | 'esfera' | 'burst' | 'benze' | 'spin' | 'shock', x = f.x, y = f.y): void {
+  const L = effs(w);
+  switch (kind) {
+    case 'corte': { const e: Eff = { t: 0, d: 0.6, x: f.x + f.face * 18, y: f.y, dir: f.face, draw: (c, cam) => drawCrescent(c, e, cam) }; e.upd = (dt) => { e.x += e.dir * 330 * dt; }; L.push(e); break; }
+    case 'trovao': L.push(boltEff(x, y, f.face)); spawnFx(w, 'impactBig', x, y, f.face, { cor: '#7af0ff' }, 22, true); break;
+    case 'esfera': case 'burst': L.push(burstEff(x, y)); for (let i = 0; i < 12; i++) { const a = rnd() * Math.PI * 2; w.sparks.push({ x, y, vx: Math.cos(a) * (60 + rnd() * 90), vy: Math.sin(a) * 70 - 30, t: 0, c: ['#b98cff', '#e8dcff', '#6a3ad8'][i % 3] }); } break;
+    case 'benze': L.push(leafEff(f)); break;
+    case 'spin': L.push(spinEff(f)); break;
+    case 'shock': { const e: Eff = { t: 0, d: 0.5, x: f.x, y: f.y, dir: f.face, draw: (c, cam) => drawShock(c, e, cam) }; L.push(e); break; }
+  }
 }
 
 /** Desenha os efeitos de golpe (chamado pelo renderer, em coordenadas lógicas). */

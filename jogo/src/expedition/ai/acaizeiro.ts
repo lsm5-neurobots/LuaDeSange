@@ -8,7 +8,7 @@
 //   pra lutadores E zumbis (inclusive ele e os aliados). Máximo 2 poças por açaizeiro (a mais velha some).
 //   Plenilunar derrama 2 bolos (2 poças). As poças somem quando ele morre.
 // - IA-54 Paneiro: golpe que vem POR TRÁS bate no paneiro e passa só 70%. 6 golpes no paneiro e ele QUEBRA: derrama o
-//   açaí (poça aos pés), solta um cacho (comida), passa a levar +20% de dano e perde a rasteira.
+//   açaí (poça aos pés), solta um cacho (1 ficha), passa a levar +20% de dano e perde a rasteira.
 // Zumbis na poça: usa os campos de ritmo do Percussionista (hasteT/hasteMul/hasteBy, lidos por hasteK em ai/index.ts).
 import type { ZombieAI, ZCtx } from './index';
 import { RS, aliveF, clampY, setAnim, spawnFx, type ExtraActor, type Fighter, type World, type Zombie } from '../world';
@@ -54,7 +54,8 @@ export function breakBasket(w: World, z: Zombie): void {
   w.fx('burst', 'PANEIRO QUEBROU!', z.x, z.y - z.K.top * 0.6);
   w.shake = Math.max(w.shake, 0.1);
   spawnFx(w, 'dust', z.x - z.face * 14, z.y, (-z.face) as 1 | -1);
-  dropItem(w, 'comida', 1, z.x - z.face * 12, z.y);
+  w.bag.fichas = (w.bag.fichas ?? 0) + 1; // o cacho de açaí vale 1 ficha na feira
+  dropItem(w, 'fichas', 1, z.x - z.face * 12, z.y);
   addPool(w, z, z.x - z.face * 16, z.y);
 }
 

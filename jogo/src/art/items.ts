@@ -5,10 +5,10 @@ import { frameStore } from './frameStore';
 import { RESOURCES, type ResId } from '../data/resources';
 import type { ItemMk } from '../data/market';
 
-/** Recursos, projeto/chave da expedição e itens do mercado (chaves de baú, kit, presente, adrenalina, colete). */
-export type ItemId = ResId | 'projeto' | 'chave' | ItemMk;
+/** Recursos, projeto da expedição e itens do mercado (kit, presente, adrenalina, colete). */
+export type ItemId = ResId | 'projeto' | ItemMk | 'energia';
 
-const FALLBACK: Record<string, string> = { projeto: '#3a7ad8', chave: '#f2c230' };
+const FALLBACK: Record<string, string> = { projeto: '#3a7ad8', energia: '#ffd24a' };
 const corOf = (id: ItemId) => (id in RESOURCES ? RESOURCES[id as ResId].cor : FALLBACK[id] ?? '#ccc');
 
 export const hasItemArt = () => !!HUB().ITEMS;

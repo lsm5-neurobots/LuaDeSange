@@ -176,7 +176,7 @@ const VIGIA=(function(){
       {inhand:0,lFh:16,lFk:2,lBh:-14,lBk:-16,lean:-2,head:-2,aFs:112,aFe:160,aBs:-10,aBe:10,mouth:3,brow:3}][i])},
   });
   // kit de beat 'em up (o Vigia já tem pulo, aéreo, investida, lançador e rolamento próprios) + assinaturas
-  Object.assign(ANIMS,MOVESET.kit(G2,{skip:{dash:1,launcher:1,hurtC:1}}),MOVESET.sigs(G2,{},[
+  Object.assign(ANIMS,MOVESET.kit(G2,{skip:{dash:1,launcher:1,hurtC:1,jump:1}}),MOVESET.sigs(G2,{},[
     ['sigJoelho','lowSweep','Cassetetada no joelho'],
     ['sigOmbro','shoulderCharge','Ombrada de plantão']]));
   function poseOf(anim,i){ return Object.assign({},REST,ANIMS[anim].pose(i)); }
@@ -255,7 +255,7 @@ const VIGIA=(function(){
     if(front){ const q=lerp(sh,el,0.3); p.F(M.gold[3]); p.ell(q.x,q.y,4,4.4); p.F(M.gold[1]); p.ell(q.x,q.y-0.3,3.3,3.7); p.F(M.gold[0]); p.ell(q.x+0.8,q.y-1.4,1.4,1.2); p.F(M.blue[1]); p.ell(q.x,q.y-0.2,1.9,2.2); p.F(M.blue[0]); p.rect(q.x-0.4,q.y-1.4,0.9,0.9); p.F(M.paper[1]); p.rect(q.x-2.8,q.y+1.8,5.6,1.1); }
     fist(p,M,el,wr);
   }
-  function drawBoot(p,M,a,ang){
+  function drawBoot(p,M,a,ang,sole){
     xfs(p.cx,ang,a.x,a.y,1.3,1.3);
     p.F(M.boot[1]); p.poly([[-5.4,-7],[3,-7],[3.6,-2],[6,-0.6],[11,0.6],[12.8,3],[12.6,4.6],[-6,4.6],[-6.2,-2]]);
     p.F(M.bootX[2]); p.poly([[-6.2,-2],[-5.4,-7],[0,-7],[-0.6,4.6],[-6,4.6]]);
@@ -264,6 +264,7 @@ const VIGIA=(function(){
     p.F(M.boot[3]); p.rect(-5.4,-4,8.6,0.8);
     p.F(M.sole[0]); [[-1,-5.4],[0.4,-3.4],[2,-1.6]].forEach(([x,y])=>p.rect(x,y,1.8,0.8));
     p.F(M.sole[1]); p.poly([[-6.6,3.6],[13,3.6],[13.4,5.2],[12.4,6.2],[-6.6,6.2]]); p.F(M.sole[2]); p.rect(-6.6,5.3,19,0.9); for(let x=-5;x<12;x+=2.6) p.rect(x,5.2,1.2,1);
+    if(sole) MOVESET.soleFace(p,M.sole,-6.6,13,5.6,4.6);
     p.id();
   }
   function footAng(sk,front,P){
@@ -282,7 +283,8 @@ const VIGIA=(function(){
     if(front){ const q=lerp(hip,knee,0.5), ang=Math.atan2(knee.y-hip.y,knee.x-hip.x); p.xf(ang,q.x,q.y);
       p.F(M.pants[3]); p.rect(-5,-0.6,10,7); p.F(M.pants[1]); p.rect(-4.4,0,8.8,5.8); p.F(M.pantsX[1]); p.rect(-4.4,0,8.8,1.6); p.F(M.pants[0]); p.rect(-5,-1.8,10,1.6); p.F(M.silver[2]); p.rect(-0.6,-0.6,1.2,1); p.id();
       p.F(M.patch[1]); p.ell(knee.x+0.8,knee.y,4.4,3.8); p.F(M.patch[0]); p.ell(knee.x+1.8,knee.y-1.2,2,1.4); p.F(M.patch[3]); [[-3,-3],[2.8,-2.6],[3,2.4],[-2.8,2.6]].forEach(([x,y])=>p.rect(knee.x+0.8+x,knee.y+y,0.8,0.8)); }
-    drawBoot(p,M,ankle,footAng(sk,front,P));
+    MOVESET.backLeg(p,M,P,hip,knee,ankle,{PR:M.pants,PX:M.pantsX,wT});
+    drawBoot(p,M,ankle,footAng(sk,front,P),MOVESET.soleShow(P,front,GROUND-(ankle.y+FOOT),front?P.lFk:P.lBk));
   }
   function drawTorso(p,M,sk,P){
     xfs(p.cx,sk.a,sk.hip.x,sk.hip.y,1.45*0.8-0.26*Math.max(0,sk.tw),1.1*(1+0.025*(sk.br||0)));
@@ -320,6 +322,17 @@ const VIGIA=(function(){
     p.F(M.silver[1]); p.rect(5,-3.2,3.6,3.8); p.F(M.belt[2]); p.rect(6,-2.2,1.6,1.8); p.F(M.silver[0]); p.rect(5,-3.2,3.6,0.8);
     p.F(M.belt[1]); p.rect(-12.8,-2.8,4.4,7.4); p.F(M.belt[0]); p.rect(-12.6,-2.6,4,1.2); p.F(M.silver[2]); p.rect(-11.2,-1.2,1.2,1.2);
     p.F(M.silver[1]); p.ell(-4,2.6,1.6,1.6); p.F(M.belt[2]); p.ell(-4,2.6,0.8,0.8); p.F(M.gold[1]); p.rect(-4.6,3.8,1,3); p.F(M.silver[1]); p.rect(-3.4,3.6,1,2.6);
+    // costas da camisa de vigia: pala, letreiro VIGIA (escrito espelhado: o quadro de costas é invertido), rádio na dragona, cinto de serviço por trás
+    MOVESET.backTorso(p,M,P,{R,X,PR:M.pants,PX:M.pantsX,BL:M.belt,
+      extra:(p)=>{ const G={V:['101','101','101','101','010'],I:['111','010','010','010','111'],G:['111','001','101','101','111'],A:['010','101','111','101','101']}; // G já invertido
+        p.F(M.band[1]); p.rect(-10.4,-23,21.4,7.4); p.F(M.band[3]); p.rect(-10.4,-15.8,21.4,0.8); p.F(M.band[0]); p.rect(-10.4,-23,21.4,0.7);
+        'AIGIV'.split('').forEach((ch,k)=>G[ch].forEach((row,y)=>row.split('').forEach((b,x)=>{ if(b==='1'){ p.F(M.paper[y<1?0:1]); p.rect(-9.2+k*4.2+x*1.1,-21.8+y*1.1,1.1,1.1); } })));
+        p.F(M.collar[1]); p.rect(-12,-31.6,8,2); p.F(M.collar[0]); p.rect(-12,-31.6,8,0.6);
+        p.F(M.belt[1]); p.rect(-12.6,-30.8,5,8); p.F(M.belt[0]); p.rect(-12.6,-30.8,5,1); p.rect(-10.8,-37.8,1,7); p.F(M.led[1]); p.rect(-9,-29.8,1.2,1.2); },
+      beltExtra:(p)=>{ p.F(M.belt[1]); p.rect(-14,-3.8,28,5); p.F(M.belt[0]); p.rect(-12,-3.6,8,0.8); p.F(M.belt[3]); p.rect(-14,0.4,28,0.8);
+        // porta-algema, bolsinha e argola do cassetete
+        p.F(M.belt[2]); p.rect(-3.4,-3.4,6.4,5.4); p.F(M.belt[0]); p.rect(-3.4,-3.4,6.4,1); p.F(M.silver[2]); p.rect(-0.6,-2,1.2,1.2);
+        p.F(M.belt[2]); p.rect(5.4,-3,4.4,5); p.F(M.belt[3]); p.rect(5.4,1.4,4.4,0.6); p.F(M.silver[1]); p.ell(-8.4,0,1.6,1.6); p.F(M.belt[1]); p.ell(-8.4,0,0.8,0.8); }});
     p.id();
   }
   function drawHead(p,M,sk,P){
@@ -337,10 +350,11 @@ const VIGIA=(function(){
     p.F(M.stub[1]); p.poly([[0.4,-8.6],[2,-4],[6,0],[10,0.4],[12.4,-2],[13,-4.4],[11.6,-4],[9,-3.4],[6.8,-4.2],[4,-7],[2.4,-9.4]]); p.F(M.stub[2]); p.poly([[0.4,-8.6],[2,-4],[4.6,-1.4],[3,-5.6]]);
     // olhos
     const sq=P.brow>=1.5&&P.brow<2.5&&P.mouth>=1.5&&P.mouth<2.5;
-    if(P.blink>=0.5||sq){ p.F(M.skin[3]); if(sq) p.poly([[4.6,-14.6],[9.4,-13.6],[9.4,-12.6],[4.6,-12.8]]); else p.rect(4.4,-13.4,5,1); p.rect(10.8,-13.6,1.8,0.9); }
+    if(P.blink>=0.5){ p.F(M.skin[3]); p.rect(4.4,-13.4,5,1); p.rect(10.8,-13.6,1.8,0.9); }
+    else if(sq){ p.F(M.eye[0]); p.poly([[4.6,-14.2],[9.6,-13.6],[9.6,-12],[4.6,-12.4]]); p.F(M.iris[3]); p.rect(7.6,-14,1.8,2); p.F(M.skin[3]); p.poly([[4.2,-15.2],[9.8,-14.6],[9.8,-13.6],[4.2,-14.2]]); p.rect(10.8,-13.6,1.8,0.9); }
     else {
-      p.F(M.eye[1]); p.ell(6.9,-13.3,2.7,2.2); p.F(M.eye[2]); p.rect(4.6,-12,4.8,0.9);
-      p.F(M.iris[1]); p.rect(7.1,-14.8,2.2,3); p.F(M.iris[3]); p.rect(7.8,-14.2,1.1,1.8); p.F(M.eye[0]); p.rect(7.2,-14.8,0.9,0.9);
+      p.F(M.eye[0]); p.ell(6.9,-13.1,2.9,2.4);
+      p.F(M.iris[1]); p.rect(7.6,-14.6,1.9,3); p.F(M.iris[3]); p.rect(8.2,-14,1.1,2); p.F(M.eye[0]); p.rect(7.6,-14.6,0.8,0.8);
       p.F(M.skin[3]); p.poly([[4,-15.4],[9.8,-15.8],[9.8,-14.8],[4.4,-14.6]]); p.F(M.skin[2]); p.rect(4.4,-11,4.6,0.8);
       p.F(M.eye[1]); p.ell(11.7,-13.4,1.1,1.8); p.F(M.iris[1]); p.rect(11.5,-14.6,1.1,2); p.F(M.skin[3]); p.rect(10.7,-15.6,2.4,0.8);
     }
@@ -359,6 +373,7 @@ const VIGIA=(function(){
     // bigodão
     p.F(M.hair[1]); p.poly([[6.4,-9],[13.6,-9.2],[14.6,-6.4],[13,-5.6],[10.4,-7],[7.6,-6],[6,-6.8]]); p.F(M.hair[0]); p.rect(8.6,-9,3.4,0.8); p.F(M.hair[2]); p.rect(12.6,-6.4,1.6,0.8);
     if(P.whistle>=0.5){ p.F(M.silver[2]); p.poly([[11.4,-6.8],[18,-7],[18.2,-3.6],[11.6,-3.6]]); p.F(M.silver[1]); p.rect(11.6,-6.8,6.2,1.4); p.F(M.silver[3]); p.rect(16.2,-6,1.2,1.4); p.F(M.skin[0]); p.ell(9.2,-5.4,1.8,1.4); }
+    if(P.vw>=0.5) MOVESET.backHead(p,M,{style:'grisalho'}); // de costas: nuca grisalha rente embaixo do quepe
     // quepe
     p.F(M.cap[1]); p.poly([[-10.4,-19.4],[-9.8,-27],[0,-31],[10.4,-29.4],[13.2,-23.4],[11.4,-19.8]]);
     p.F(M.cap[2]); p.poly([[-10.4,-19.4],[-9.8,-27],[-6,-28.6],[-6.6,-19.6]]);
@@ -383,21 +398,100 @@ const VIGIA=(function(){
     const isO=i=>src[i+3]>0&&src[i]===23&&src[i+1]===11&&src[i+2]===28;
     for(let y=2;y<H;y++) for(let x=0;x<W;x++){ const i=(y*W+x)*4; if(src[i+3]) continue; const u=i-W*4, u2=u-W*4; if(isO(u)&&src[u2+3]&&!isO(u2)){ d[i]=23; d[i+1]=11; d[i+2]=28; d[i+3]=255; } }
     g.putImageData(im,0,0); }
+  /* ---------------- modelos de arma do elenco (src/data/elenco/damiao.ts → arma.modelos) ----------------
+     Mesmo contrato do BATON.draw: base = pega, ang = eixo +x da arma. '' ou 'cassetete' = o cassetete do tier (desenho original). */
+  const ARMAS={
+    choque:{len:28, cor:'#5ad8ff', M:{
+      zbat:['#4a5070','#1c2030','#12141e','#08090e'], zgrip:['#6a6470','#3c3842','#26222c','#121016'],
+      zmet:['#ffffff','#c8d4e4','#7a8aa4','#3c4660'], zarc:['#ffffff','#9af4ff','#3ab8f0','#1a5aa8'], cord:['#f0d470','#c89a30','#8a6418','#4a340a']}},
+    lanterna:{len:30, cor:'#fff0b0', M:{
+      zbody:['#9aa0b4','#3e4256','#262a3a','#12141e'], zknurl:['#7a8094','#2e3244','#1a1c28','#0a0b12'],
+      zmet:['#ffffff','#c8ccd8','#7c8296','#40445a'], zlens:['#ffffff','#fff6c8','#ffd86a','#c89a30'], zbeam:['#fffbe8','#fff0b0','#f2d478','#b89a40']}},
+    cassetete_lunar:{len:31, cor:'#ff4a5a', M:{
+      zbat:['#ff8a8a','#b01e30','#68101e','#32060e'], zgrip:['#5a2a3a','#2e1420','#1e0c14','#0c0408'],
+      zgold:['#fff0a0','#f2c230','#a07a14','#5a420a'], zglow:['#fff0e8','#ff9aa0','#ff4a5a','#a01428'], cord:['#ff7a7a','#c8323a','#7a141c','#42080e']}},
+  };
+  const armaDe=modelo=>ARMAS[modelo]||null;
+  // cordão de pulso + pomo + empunhadura com fita + virola (comum aos cassetetes)
+  function pegaZ(p,G,MET,cord,o){
+    if(!o.noCord){ p.F(cord[1]); p.cap(P2(-6,0.8),P2(-8.6,4.4),1.3,1.3); p.cap(P2(-8.6,4.4),P2(-5,6.4),1.3,1.3); p.F(cord[2]); p.rect(-8.8,4.6,1.2,1.2); }
+    p.F(MET[2]); p.ell(-6.2,0,2.9,2.9); p.F(MET[1]); p.ell(-6,-0.4,2.3,2.2); p.F(MET[0]); p.rect(-6.8,-1.8,1.4,0.9);
+    p.F(G[1]); p.cap(P2(-4.8,0),P2(5.2,0),5,5);
+    p.F(G[2]); for(let x=-3.8;x<5;x+=2.2) p.poly([[x,-2.5],[x+1,-2.5],[x+0.2,2.5],[x-0.8,2.5]]);
+    p.F(G[0]); p.rect(-4,-2.2,8.6,0.8);
+    p.F(MET[1]); p.rect(5.6,-3,2,6); p.F(MET[0]); p.rect(5.8,-3,1.6,0.9); p.F(MET[2]); p.rect(5.6,1.8,2,1.2);
+  }
+  function raio(p,pts,w){ for(let k=0;k<pts.length-1;k++) p.cap(P2(pts[k][0],pts[k][1]),P2(pts[k+1][0],pts[k+1][1]),w,w); }
+  function drawArma(p,tier,modelo,base,ang,o={}){
+    const A=armaDe(modelo); if(!A){ BATON.draw(p,tier,base,ang,o); return; }
+    const M=A.M, L=A.len; p.xf(ang,base.x,base.y);
+    if(modelo==='choque'){
+      // cassetete de polímero com ponteira metálica de eletrodos e raios azul-ciano
+      pegaZ(p,M.zgrip,M.zmet,M.cord,o);
+      p.F(M.zarc[2]); p.rect(1.2,-3.2,2,1.2); p.F(M.zarc[0]); p.rect(1.6,-3.2,1,0.7); // botão do disparo
+      p.F(M.zbat[1]); p.cap(P2(7.6,0),P2(L-6,0),4.6,4.3);
+      p.F(M.zbat[2]); p.poly([[8,1],[L-6,0.8],[L-6,2],[8,2.3]]);
+      p.F(M.zbat[0]); p.rect(8.6,-1.8,L-17,0.9);
+      p.F(M.zarc[2]); [11,15].forEach(x=>p.rect(x,-2.2,0.8,4.4)); p.F(M.zarc[1]); p.rect(11,-2.2,0.8,1);
+      // ponteira de metal + 2 eletrodos
+      p.F(M.zmet[2]); p.cap(P2(L-6.4,0),P2(L-0.6,0),5,4.4); p.F(M.zmet[1]); p.rect(L-6,-2.2,5.2,2.2); p.F(M.zmet[0]); p.rect(L-5.6,-2,3,0.8);
+      p.F(M.zmet[3]); p.rect(L-6.4,-2.4,0.8,4.8);
+      p.F(M.zmet[1]); p.rect(L-0.8,-2.4,2.6,1.2); p.rect(L-0.8,1.2,2.6,1.2); p.F(M.zmet[0]); p.rect(L+1,-2.4,0.8,0.8); p.rect(L+1,1.2,0.8,0.8);
+      // arco entre os eletrodos + raios soltos
+      const R1=[[L+2,-1.8],[L+3.4,-0.4],[L+2.4,0.4],[L+3.6,1.8]], R2=[[L-3,-2.4],[L-1.4,-5],[L+0.4,-4],[L+2.4,-6.8]], R3=[[L-2,2.4],[L-0.2,4.8],[L+1.6,3.8],[L+3,6.2]];
+      p.F(M.zarc[2]); raio(p,R1,1.4); raio(p,R2,1.2); raio(p,R3,1.2);
+      p.F(M.zarc[0]); raio(p,R1,0.6); raio(p,R2.slice(1),0.5); raio(p,R3.slice(1),0.5);
+      p.F(M.zarc[1]); p.rect(L+4.4,-3.6,1,1); p.rect(L+4,3,1,1); p.rect(L-4.4,-5.6,0.9,0.9);
+    } else if(modelo==='lanterna'){
+      // lanterna tática longa de alumínio: tampa traseira, cabo serrilhado, corpo e cabeça com lente acesa
+      p.F(M.zmet[2]); p.ell(-6.4,0,2.6,3.4); p.F(M.zmet[1]); p.rect(-7.6,-3,2.4,1.4); p.F(M.zmet[3]); p.rect(-8.6,-1,1,2);
+      p.F(M.zknurl[1]); p.cap(P2(-5,0),P2(6,0),5.4,5.4);
+      p.F(M.zknurl[3]); for(let x=-4.4;x<6;x+=1.6) p.rect(x,-2.6,0.7,5.2);
+      p.F(M.zknurl[0]); for(let x=-3.6;x<6;x+=1.6) p.rect(x,-2.4,0.6,0.7);
+      p.F(M.zbody[1]); p.cap(P2(6,0),P2(L-8,0),4.6,4.6);
+      p.F(M.zbody[2]); p.poly([[6.4,1],[L-8,1],[L-8,2.3],[6.4,2.3]]);
+      p.F(M.zbody[0]); p.rect(7,-1.9,L-16,0.9); p.F(M.zmet[0]); p.rect(9,-1.8,4,0.6);
+      p.F(M.zlens[2]); p.rect(14,-1,2.2,2); p.F(M.zlens[0]); p.rect(14.4,-0.8,1,0.8); // interruptor
+      // cabeça alargada (cone + aro)
+      p.F(M.zbody[1]); p.poly([[L-8,-2.4],[L-2.4,-4],[L-2.4,4],[L-8,2.4]]); p.F(M.zbody[2]); p.poly([[L-8,1.2],[L-2.4,2.6],[L-2.4,4],[L-8,2.4]]); p.F(M.zbody[0]); p.poly([[L-7.6,-2.2],[L-3,-3.6],[L-3,-2.8],[L-7.6,-1.6]]);
+      p.F(M.zmet[2]); p.rect(L-2.6,-4.4,2.2,8.8); p.F(M.zmet[1]); p.rect(L-2.6,-4.4,2.2,3); p.F(M.zmet[0]); p.rect(L-2.2,-4.2,1,1.2);
+      // lente acesa + brilho
+      p.F(M.zlens[2]); p.ell(L,0,1.4,3.8); p.F(M.zlens[1]); p.ell(L+0.2,0,1,3); p.F(M.zlens[0]); p.ell(L+0.4,-0.8,0.6,1.4);
+      if(!o.apagada){ p.F(M.zbeam[1]); [[3.2,-4.6],[4,0],[3.2,4.6]].forEach(([dx,dy])=>p.cap(P2(L+2,dy*0.5),P2(L+2+dx,dy),0.9,0.5)); p.F(M.zbeam[0]); p.rect(L+1.6,-0.4,1.4,0.8); }
+    } else if(modelo==='cassetete_lunar'){
+      // cassetete carmim da Lua: anéis dourados, veio brilhante e lua crescente no corpo
+      pegaZ(p,M.zgrip,M.zgold,M.cord,o);
+      p.F(M.zglow[3]); p.cap(P2(7.6,0),P2(L,0),5.6,5.1);
+      p.F(M.zbat[1]); p.cap(P2(7.6,0),P2(L,0),4.6,4.1);
+      p.F(M.zbat[2]); p.poly([[8,1],[L,0.7],[L,2],[8,2.3]]);
+      p.F(M.zbat[0]); p.rect(8.6,-1.8,L-12,0.9); p.F(M.zglow[0]); p.rect(10,-1.6,4,0.6); p.rect(L-8,-1.4,2.4,0.5);
+      p.F(M.zgold[1]); p.rect(11.6,-2.4,1.2,4.8); p.rect(L-5.6,-2.4,1.4,4.8); p.F(M.zgold[0]); p.rect(11.6,-2.4,1.2,1); p.rect(L-5.6,-2.4,1.4,1);
+      // lua crescente (disco dourado recortado pelo carmim)
+      const cx=17.6; p.F(M.zgold[1]); p.ell(cx,0,2.3,2.3); p.F(M.zbat[1]); p.ell(cx+1.1,-0.5,1.8,1.9); p.F(M.zgold[0]); p.rect(cx-2,-0.8,0.7,1.2);
+      p.F(M.zglow[1]); [[21.6,-0.4],[23.6,0.4]].forEach(([x,y])=>p.rect(x,y,0.8,0.8));
+      // ponteira dourada com halo
+      p.F(M.zglow[2]); p.ell(L,0,3.6,3.4); p.F(M.zgold[1]); p.ell(L,0,2.8,2.6); p.F(M.zgold[0]); p.ell(L+0.6,-0.8,1.2,1); p.F(M.zglow[1]); p.ell(L-0.6,0.6,1,1);
+      const BR=[[L+4,-3.4],[L+3.2,3.6],[L-6,-4.4]];
+      p.F(M.zglow[1]); BR.forEach(([x,y])=>{ p.rect(x-0.4,y-1.2,0.8,2.4); p.rect(x-1.2,y-0.4,2.4,0.8); }); p.F(M.zglow[0]); BR.forEach(([x,y])=>p.rect(x-0.4,y-0.4,0.8,0.8));
+    }
+    p.id();
+  }
   const cache=PIX.cache();
-  function frame(skin,tier,anim,fi,step=5){
-    const K=PIX.getK(), key=skin+tier+anim+fi+step+'@'+K; if(cache.has(key)) return cache.get(key);
+  // modelo = id do modelo de arma equipado (ELENCO.damiao.arma.modelos); entra na chave do cache
+  function frame(skin,tier,anim,fi,step=5,modelo=''){
+    const K=PIX.getK(), key=skin+tier+'|'+modelo+'|'+anim+fi+step+'@'+K; if(cache.has(key)) return cache.get(key);
     if(cache.size>700) cache.delete(cache.keys().next().value);
-    const cv=renderPose(skin,tier,poseOf(anim,fi),step,K); cache.set(key,cv); return cv;
+    const cv=renderPose(skin,tier,poseOf(anim,fi),step,K,modelo); cache.set(key,cv); return cv;
   }
   // pose arbitrária (interpolada) com cache LRU por chave quantizada
   const pcache=(function(){ const m=PIX.cache(); return {get(k){ const v=m.get(k); if(v){ m.delete(k); m.set(k,v); } return v; }, set(k,v){ m.set(k,v); if(m.size>900) m.delete(m.keys().next().value); }}; })();
   function framePose(skin,tier,P,step=5,key){
-    const K=PIX.getK(), k=key!=null?skin+tier+key+step+'@'+K:null; if(k){ const c=pcache.get(k); if(c) return c; }
-    const cv=renderPose(skin,tier,Object.assign({},REST,P),step,K); if(k) pcache.set(k,cv); return cv;
+    const K=PIX.getK(), k=key!=null?skin+tier+'|'+(P.modelo||'')+'|'+key+step+'@'+K:null; if(k){ const c=pcache.get(k); if(c) return c; }
+    const cv=renderPose(skin,tier,Object.assign({},REST,P),step,K,P.modelo||''); if(k) pcache.set(k,cv); return cv;
   }
-  function renderPose(skin,tier,P,step,K){
-    const T=BATON.TIERS[tier]||BATON.TIERS.comum;
-    const M=Object.assign(mats(skin),T.M,{trail:ramp(T.cor)}), sk=skeleton(P), inh=P.inhand>=0.5;
+  function renderPose(skin,tier,P,step,K,modelo=''){
+    const T0=BATON.TIERS[tier]||BATON.TIERS.comum, A=armaDe(modelo), T=A?{len:A.len,cor:A.cor,M:A.M}:T0;
+    const M=Object.assign(mats(skin),T0.M,A?A.M:{},{trail:ramp(T.cor)}), sk=skeleton(P), inh=P.inhand>=0.5;
     const pen=(c,u)=>{ const p=mkPen(c,u); p.cx=c; return p; };
     const parts=[
       {back:true, draw:(c,u)=>drawArm(pen(c,u),M,sk.shB,sk.elB,sk.wrB,false)},
@@ -405,17 +499,26 @@ const VIGIA=(function(){
       {draw:(c,u)=>drawTorso(pen(c,u),M,sk,P)},
       {draw:(c,u)=>drawLeg(pen(c,u),M,sk,true,P)},
       {draw:(c,u)=>drawHead(pen(c,u),M,sk,P)},
-      {draw:(c,u)=>{ const p=pen(c,u); if(inh) BATON.draw(p,tier,sk.wrF,sk.bDir); else BATON.draw(p,tier,sk.T(9,-1),Math.PI/2+sk.a-0.14,{noCord:true}); }},
+      {draw:(c,u)=>{ const p=pen(c,u); if(inh) drawArma(p,tier,modelo,sk.wrF,sk.bDir); else drawArma(p,tier,modelo,sk.T(9,-1),Math.PI/2+sk.a-0.14,{noCord:true,apagada:true}); }},
     ];
     if(P.smear>=0.5) parts.push({noShade:true,smear:true,draw:(c,u)=>P.kick?MOVESET.kickSmear(pen(c,u),M,sk,P):drawSmear(pen(c,u),M,sk,P,T.len)});
     parts.push({draw:(c,u)=>drawArm(pen(c,u),M,sk.shF,sk.elF,sk.wrF,true)});
     if(inh) parts.push({draw:(c,u)=>{ const p=pen(c,u); fist(p,M,sk.elF,sk.wrF); }});
     if(P.impact>=0.5) parts.push({noShade:true,smear:true,draw:(c,u)=>{ const p=pen(c,u); p.id(); star(p,P.kick?MOVESET.kickTip(sk,P):lp(sk.wrF,P.aFe+P.bat-sk.ro,T.len),P.impact>=2?14:10,M.smear[1],M.smear[0]); }});
     if(P.whistle>=1.5) parts.push({noShade:true,smear:true,draw:(c,u)=>{ const p=pen(c,u); p.id(); const m=sk.H(21,-5.6); p.F(M.smear[0]); [[3,-4,3,1],[4,0,4,1],[3,4,3,1]].forEach(([dx,dy,w,h])=>{ p.cap({x:m.x+dx,y:m.y+dy},{x:m.x+dx+w,y:m.y+dy*1.5},1.2,1.2); }); }});
-    const cv=compose({FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash>=0.5,rim:RIM}); if(step>=4) thick(cv);
+    const cv=compose({view:P,FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash>=0.5,rim:RIM}); if(step>=4) thick(cv);
     const tip=lp(sk.wrF,P.aFe+P.bat-sk.ro,T.len);
     const sc=q=>({x:q.x*K,y:q.y*K}); cv._tip=sc(tip); cv._hand=sc(sk.wrF); cv._mouth=sc(sk.H(18,-5.6)); cv._head=sc(sk.H(4.5,-33.6)); cv._hip=sc(sk.hip);
     return cv;
   }
-  return {FW,FH,GROUND,AX,SKINS,ANIMS,poseOf,frame,framePose,mats};
+  MOVESET.cine(ANIMS.combo); MOVESET.cine(ANIMS.comboB); // combo 2.5D: quina na antecipação, 2 quadros de rastro, follow-through
+  /* Contrato do elenco (src/art/sprites.ts / elencoStore.ts): frameM(skin, modelo, anim, fi) = quadro com o modelo equipado;
+     armaIcon(modelo, px) = ícone do mesmo desenho (drawArma). ARMAS_ICON só existe no pacote do hub (no ART_EXP devolve null). */
+  function frameM(skin,modelo,anim,fi,step=5){ if(!ANIMS[anim]) anim='idle'; return frame(skin,'comum',anim,fi,step,modelo||''); }
+  function armaIcon(modelo,px=64){
+    if(typeof ARMAS_ICON==='undefined') return null;
+    const A=armaDe(modelo), M=Object.assign(mats('media'),BATON.TIERS.comum.M,A?A.M:{});
+    return ARMAS_ICON.tool('vigia|'+(modelo||'cassetete'),M,(p,b,ang)=>drawArma(p,'comum',modelo||'',b,ang,{}),px);
+  }
+  return {FW,FH,GROUND,AX,SKINS,ANIMS,poseOf,frame,frameM,armaIcon,framePose,mats,ARMAS};
 })();

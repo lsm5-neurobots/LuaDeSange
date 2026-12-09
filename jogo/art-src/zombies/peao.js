@@ -688,7 +688,7 @@ const PEAO=(function(){
     if(P.lz===2) parts.push({draw:(c,u)=>drawTaut(c,u,M,sk)});
     if(P.hloose>=0.5) parts.push({draw:(c,u)=>drawLooseHat(c,u,M,sk,P,form)});
     if(P.spill>=1) parts.push({draw:(c,u)=>drawSpill(c,u,M,sk,P)});
-    const cv=compose({FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]}); if(step>=4) heavyOutline(cv);
+    const cv=compose({view:P,FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]}); if(step>=4) heavyOutline(cv);
     const sc=q=>({x:q.x*K,y:q.y*K}), gp={x:sk.wrB.x+(sk.wrB.x-sk.elB.x)/FA*4.4,y:sk.wrB.y+(sk.wrB.y-sk.elB.y)/FA*4.4};
     cv._eye=sc(sk.H(8.6,-9.8)); cv._mouth=sc(sk.H(10,-2)); cv._hand=sc(sk.wrF); cv._head=sc(sk.H(3,-13)); cv._blade=sc(sk.ztip); cv._handB=sc(sk.wrB); cv._rope=sc(gp); cv._horn=sc(sk.H(36,-12));
     cache.set(key,cv); if(cache.size>900) cache.delete(cache.keys().next().value);

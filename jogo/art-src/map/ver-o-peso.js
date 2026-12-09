@@ -1444,3 +1444,69 @@ function build(){
 const TINT={manha:'rgba(255,196,206,.05)',tarde:'rgba(255,184,96,.08)',anoitecer:'rgba(140,40,110,.16)',noite:'rgba(20,14,64,.14)',lua:'rgba(120,10,26,.4)'}; // tinta sugerida pro cenário (a noite já vem pintada)
 return {TINT,setLight,light:()=>LIGHT,build,mid,midTiles,drawMid,idle:ms=>{ engineIdle=true; return idle(ms); },warm,drawFG,FGI,drawSky,drawLights,AREAS,AID,WINDOWS,LAMPS,BULBS,W,H,BASE,WORLD,OUT,RS,TILE};
 })();
+
+/* =====================================================================
+   GIMMICK 'veropeso_mare' — props de encontro (GIMART, art-src/shared/gimart.js)
+   vp_agua: faixa de maré repetível em x (128 un. de largura, 4 quadros de onda): crista com espuma em camadas, corpo
+   translúcido, faixa funda. Âncora na borda esquerda, na linha d'água (y=10). Abaixo do quadro: pintar o tom fundo.
+   vp_espuma: anel de espuma no pé de quem está na água (3 quadros). Âncora no chão.
+   vp_caixote: caixote de peixe boiando (0–1 balançando · 2 rachado). Âncora na base.
+   vp_caixoteQuebra: caixote espatifando com peixe pulando e respingos (5 quadros). Âncora no chão.
+   vp_splash: zumbi afundando — coluna d'água, coroa de gotas e anel (6 quadros). Âncora no chão (linha d'água).
+   vp_seta: seta de aviso "a maré vai subir até aqui" (2 quadros, pisca). Âncora no centro.
+   ===================================================================== */
+const GIM_VEROPESO=(function(){
+  const AG={hi:'#e8fff8',lt:'#7ac8cc',b:'#2e7a90',dk:'#1e5670',dd:'#143a52'};
+  const MAD={hi:'#f2d0a0',lt:'#d8a468',b:'#a87038',dk:'#74481e',dd:'#42260e'};
+  const PEIXE={hi:'#f2f8ff',lt:'#b8d0e0',b:'#7a9ab8',dk:'#4a6488'};
+  const crest=(x,fi)=>10+2.2*Math.sin(Math.PI*2*x/64+fi*Math.PI/2)+1.1*Math.sin(Math.PI*2*x/32-fi*Math.PI/2);
+  function fish(L,A,R,x,y,s,flip){ const f=flip?-1:1;
+    A.push(L(PEIXE.b,R(P=>{ P.ell(x,y,7*s,3*s); P.poly([[x-6*s*f,y],[x-11*s*f,y-4*s],[x-11*s*f,y+4*s]]); })),L(PEIXE.lt,R(P=>P.ell(x-1*f,y-1*s,5*s,1.4*s)),{ol:false}),L('#1e1430',R(P=>P.circle(x+4.4*s*f,y-.6*s,.9*s)),{ol:false})); }
+  return {
+  N:{vp_agua:4, vp_espuma:3, vp_caixote:3, vp_caixoteQuebra:5, vp_splash:6, vp_seta:2},
+  K:{
+    vp_agua(fi,o,T){ const {L}=T, W=128,H=64, A=[], line=dy=>{ const p=[]; for(let x=0;x<=W;x+=2) p.push([x,crest(x,fi)+dy]); return p; };
+      A.push(L(AG.b,P=>P.poly([...line(0),[W,H],[0,H]]),{a:.84}));
+      A.push(L(AG.lt,P=>P.poly([...line(1.5),...line(8).reverse()]),{a:.6}));
+      A.push(L(AG.dk,P=>{ const p=[]; for(let x=0;x<=W;x+=4) p.push([x,32+2*Math.sin(Math.PI*2*x/64-fi*Math.PI/2+1)]); P.poly([...p,[W,H],[0,H]]); },{a:.9}));
+      A.push(L(AG.dd,P=>P.rect(0,52,W,H-52),{a:.92}));
+      A.push(L(AG.lt,P=>{ for(let k=0;k<6;k++){ const y=16+k*6, x0=((k*37+fi*8*(k%2?1:-1))%W+W)%W, w=10+(k%3)*6; [x0,x0-W].forEach(x=>P.rect(x,y,w,1.2)); } },{a:.85}));
+      A.push(L(AG.hi,P=>P.poly([...line(-.6),...line(2.2).reverse()]),{}));
+      A.push(L('#ffffff',P=>{ for(let k=0;k<8;k++){ const x=(k*16+fi*4)%W; P.ell(x,crest(x,fi)-.6,3,1.4); } },{}));
+      return {W,H,ax:0,ay:10,ground:false,ol:'#170b1c',L:A}; },
+
+    vp_espuma(fi,o,T){ const {L}=T, W=60,H=22,cx=30,cy=12, rx=11+fi*5, ry=3.4+fi*1.4, a=[1,.8,.5][fi];
+      return {W,H,ax:cx,ay:cy,ground:true,ol:null,L:[L(AG.lt,P=>P.ring(cx,cy,rx,ry,2.4,1.4),{a:a*.9,ol:false}),L(AG.hi,P=>{ P.ring(cx,cy-.4,rx-1,ry-.6,1.2,.8); for(let k=0;k<5;k++){ const t=k/5*Math.PI*2+fi; P.rect(cx+Math.cos(t)*(rx+2),cy+Math.sin(t)*(ry+1)-1,1.6,1.2); } },{a,ol:false})]}; },
+
+    vp_caixote(fi,o,T){ const {L,rot}=T, W=70,H=66,bx=35,by=58, A=[], R=d=>rot(bx,by,[-.06,.06,.03][fi],d);
+      A.push(L(MAD.dk,R(P=>P.poly([[-18,-34],[-10,-41],[26,-41],[18,-34]]))));
+      fish(L,A,R,-4,-38,1,false); fish(L,A,R,8,-40,.9,true);
+      A.push(L(MAD.b,R(P=>P.poly([[-18,-34],[-10,-41],[-8,-39],[-15,-33]]))),L(MAD.lt,R(P=>P.poly([[18,-34],[26,-41],[26,-38],[18,-31]]))));
+      A.push(L(MAD.dd,R(P=>P.poly([[18,-34],[26,-41],[26,-6],[18,0]]))),L(MAD.dk,R(P=>{ for(let y=-30;y<0;y+=8) P.poly([[19,y],[25,y-5],[25,y-2],[19,y+3]]); }),{ol:false}));
+      A.push(L(MAD.b,R(P=>P.rect(-18,-34,36,34))),L(MAD.dd,R(P=>{ for(let y=-26;y<0;y+=8) P.rect(-17,y,34,1.6); }),{ol:false}),L(MAD.lt,R(P=>{ for(let y=-33;y<0;y+=8) P.rect(-17,y,34,1.4); }),{ol:false}),L(MAD.dk,R(P=>{ P.rect(-18,-34,4,34); P.rect(14,-34,4,34); }),{ol:false}),L(MAD.hi,R(P=>P.rect(-17,-33,2,10)),{ol:false}));
+      A.push(L('#e83a3a',R(P=>P.rect(-6,-20,12,7))),L('#ffffff',R(P=>P.rect(-4,-18,8,1.4)),{ol:false}));
+      if(fi===2) A.push(L('#170b1c',R(P=>{ P.poly([[-8,-34],[-2,-22],[-6,-20],[2,-8],[-1,-20],[3,-22]]); }),{ol:false}));
+      return {W,H,ax:bx,ay:by,ground:true,ol:'#170b1c',L:A}; },
+
+    vp_caixoteQuebra(fi,o,T){ const {L,rot,rng,puffs}=T, W=150,H=130,cx=75,gy=120, A=[], t=fi+1, Rn=rng(23);
+      const pc=[]; for(let j=0;j<8;j++){ const a=-Math.PI*(.1+Rn()*.8), v=11+Rn()*9; pc.push({x:cx+Math.cos(a)*v*t,y:gy-22+Math.sin(a)*v*t+2.8*t*t,r:Rn()*6+t}); }
+      if(fi===0) A.push(L('#ffffff',P=>P.star4(cx,gy-22,24,16,3)),L('#fff6c8',P=>P.star4(cx,gy-22,12,9,2),{ol:false}));
+      A.push(L(MAD.b,P=>pc.forEach(p=>{ const c=Math.cos(p.r), s=Math.sin(p.r); P.poly([[p.x-c*10-s*2,p.y-s*10+c*2],[p.x+c*10-s*2,p.y+s*10+c*2],[p.x+c*10+s*2,p.y+s*10-c*2],[p.x-c*10+s*2,p.y-s*10-c*2]]); })),L(MAD.lt,P=>pc.forEach(p=>P.rect(p.x-3,p.y-1,6,1.2)),{ol:false}));
+      const fx=cx+8*t, fy=gy-30-14*t+3.4*t*t; fish(L,A,d=>rot(fx,fy,fi*.9,d),0,0,1.4,false);
+      A.push(...puffs([{x:cx-20-fi*4,y:gy-4,r:9-fi*1.2},{x:cx+20+fi*4,y:gy-4,r:9-fi*1.2},{x:cx,y:gy-10-fi*3,r:8-fi}],[AG.hi,AG.lt,AG.b,AG.dk],{a:fi<3?.95:.6}));
+      return {W,H,ax:cx,ay:gy,ground:true,ol:'#170b1c',L:A}; },
+
+    vp_splash(fi,o,T){ const {L,puffs}=T, W=110,H=150,cx=55,gy=136, A=[];
+      const h=[30,62,78,64,36,12][fi], w=[14,12,10,10,12,14][fi], ring=[10,16,24,30,36,40][fi], al=[1,1,1,.9,.75,.5][fi];
+      A.push(L(AG.lt,P=>P.ring(cx,gy-2,ring,ring*.28,3,1.4),{a:al,ol:false}),L(AG.hi,P=>P.ring(cx,gy-2.4,ring-1.6,ring*.28-.6,1.4,.8),{a:al,ol:false}));
+      if(h>0){ A.push(L(AG.b,P=>P.poly([[cx-w,gy],[cx-w*.5,gy-h*.6],[cx-w*.3,gy-h],[cx+w*.3,gy-h],[cx+w*.5,gy-h*.6],[cx+w,gy]]),{a:.92}),L(AG.lt,P=>P.poly([[cx-w*.6,gy-2],[cx-w*.3,gy-h*.6],[cx-w*.1,gy-h*.95],[cx,gy-h*.6],[cx-w*.1,gy-2]]),{a:.9,ol:false}),L(AG.hi,P=>P.ell(cx-w*.15,gy-h*.9,w*.25,3),{ol:false})); }
+      const dr=[]; for(let k=0;k<10;k++){ const a=-Math.PI*(.12+k*.084), v=(fi+1)*9; dr.push([cx+Math.cos(a)*v*1.2,gy-h*.8+Math.sin(a)*v+fi*fi*2.4]); }
+      if(fi>=1) A.push(L(AG.lt,P=>dr.forEach(([x,y])=>P.circle(x,y,2.6))),L(AG.hi,P=>dr.forEach(([x,y])=>P.circle(x-.6,y-.6,1.1)),{ol:false}));
+      if(fi>=3) A.push(...puffs([{x:cx-14,y:gy-4,r:8},{x:cx+14,y:gy-4,r:8},{x:cx,y:gy-6,r:7}],[AG.hi,AG.lt,AG.b,AG.dk],{a:al}));
+      return {W,H,ax:cx,ay:gy,ground:true,ol:'#170b1c',L:A}; },
+
+    vp_seta(fi,o,T){ const {L}=T, W=26,H=26,cx=13,cy=13;
+      return {W,H,ax:cx,ay:cy,ground:false,ol:'#170b1c',L:[L(fi?AG.hi:AG.lt,P=>{ P.chevron(cx,cy-3,18,9,4); P.chevron(cx,cy+6,18,9,4); }),L(fi?'#ffffff':AG.hi,P=>{ P.chevron(cx,cy-3.6,12,5,1.4); },{ol:false})]}; },
+  },
+  };
+})();

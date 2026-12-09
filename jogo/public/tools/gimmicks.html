@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Gimmicks · folha</title>
+<style>
+  html, body { margin: 0; background: #120e1c; color: #d8d0e8; font: 11px monospace }
+  canvas { display: block; image-rendering: pixelated }
+</style>
+<script src="../art/art-exp.js"></script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// Uso: /tools/gimmicks.html[?mapa=mz|ol|pe|vp][&k=1.25][&w=1900]
+// Folha da arte dos gimmicks (pacote GIMART): todos os quadros de cada kind na escala do jogo (px = tela 960×540),
+// sobre chão de cenário, com a âncora (magenta = chão, ciano = centro) e a régua de um personagem comum (130 px).
+const q = new URLSearchParams(location.search);
+const A = window.ART_EXP, G = A.GIMART;
+const K = +(q.get('k') || 1.25);
+A.PIX.setK(K);
+const pre = q.get('mapa');
+const VAR = { mz_carro: [{ cor: '#c83a3a' }, { cor: '#3a6ab8' }, { cor: '#e8c03a' }], ol_bonecoChao: [{ cor: '#e8a03a', cor2: '#3a6ad0' }, { cor: '#c83a8a', cor2: '#ffd23f' }], ol_boneco: [{ cor: '#e8a03a', cor2: '#3a6ad0' }], ol_bonecoPedacos: [{ cor: '#e8a03a' }] };
+const kinds = G.KINDS.filter((k) => !pre || k.startsWith(pre + '_'));
+const VW = +(q.get('w') || Math.max(1200, innerWidth)), PAD = 10, GAP = 10;
+const cards = [];
+for (const k of kinds) for (const o of (VAR[k] || [{}])) {
+  const fr = []; for (let i = 0; i < G.N[k]; i++) fr.push(G.frame(k, i, o));
+  const an = G.ANCHOR(k, o), fw = Math.max(...fr.map((c) => c.width)), fh = Math.max(...fr.map((c) => c.height));
+  let cols = fr.length; while (cols > 1 && cols * (fw + 6) + PAD * 2 > VW - PAD * 2) cols--;
+  const rows = Math.ceil(fr.length / cols);
+  cards.push({ k, o, fr, an, fw, fh, cols, rows, w: cols * (fw + 6) - 6 + PAD * 2 + 30, h: rows * (fh + 6) + 26 });
+}
+let x = PAD, y = PAD, rowH = 0;
+for (const c of cards) { if (x + c.w > VW - PAD && x > PAD) { x = PAD; y += rowH + GAP; rowH = 0; } c.x = x; c.y = y; x += c.w + GAP; rowH = Math.max(rowH, c.h); }
+const cv = document.getElementById('c'); cv.width = VW; cv.height = y + rowH + PAD;
+const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+g.fillStyle = '#120e1c'; g.fillRect(0, 0, cv.width, cv.height);
+function scene(x0, y0, w, h) {
+  const gr = g.createLinearGradient(0, y0, 0, y0 + h); gr.addColorStop(0, '#1c1630'); gr.addColorStop(.55, '#2a2238'); gr.addColorStop(.56, '#4a4050'); gr.addColorStop(1, '#3a3040');
+  g.fillStyle = gr; g.fillRect(x0, y0, w, h);
+  g.fillStyle = 'rgba(0,0,0,.16)'; for (let xx = x0 + 11; xx < x0 + w; xx += 23) g.fillRect(xx, y0 + Math.round(h * .56), 1, h - Math.round(h * .56));
+}
+for (const c of cards) {
+  scene(c.x, c.y, c.w, c.h);
+  g.fillStyle = '#d8d0e8'; g.fillText(c.k + (c.o.cor ? ' ' + c.o.cor : '') + ' (' + c.fr.length + 'q) ' + c.fr[0].width + '×' + c.fr[0].height + 'px', c.x + 4, c.y + 12);
+  c.fr.forEach((f, i) => {
+    const cx = i % c.cols, cy = Math.floor(i / c.cols);
+    const bx = c.x + PAD + cx * (c.fw + 6), by = c.y + 20 + cy * (c.fh + 6) + (c.fh - f.height);
+    g.strokeStyle = 'rgba(255,255,255,.07)'; g.strokeRect(bx - .5, c.y + 19.5 + cy * (c.fh + 6), c.fw + 1, c.fh + 1);
+    g.drawImage(f, bx, by);
+    const ax = bx + c.an.ax, ay = by + c.an.ay; g.fillStyle = c.an.ground ? '#ff4ad8' : '#4ae8ff'; g.fillRect(ax - 3, ay, 7, 1); g.fillRect(ax, ay - 3, 1, 7);
+    g.fillStyle = 'rgba(255,255,255,.5)'; g.fillText(String(i), bx + 2, by + 10);
+  });
+  g.fillStyle = 'rgba(74,232,255,.55)'; const ry = Math.min(c.y + c.h - 4, c.y + 20 + c.fh); g.fillRect(c.x + c.w - 14, ry - 130, 3, 130);
+}
+document.title = 'ok';
+</script>
+</body>
+</html>

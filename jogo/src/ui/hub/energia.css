@@ -1,0 +1,53 @@
+/* Energia (ui/hub/energia.ts): medidor do topo do Hub, botão de recarga, botão de partir bloqueado e a tela "Sem energia". */
+.en-host { display: inline-flex; align-items: center; gap: 6px; min-width: 0; cursor: pointer; outline: none }
+.en-host:focus-visible .en-box { outline: 2px solid var(--moon); outline-offset: 2px }
+.en-box { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px 3px 4px; background: var(--glass, rgba(20, 10, 34, .72)); border: 2px solid var(--edge, #0b0612);
+  border-radius: 999px; box-shadow: 2px 2px 0 var(--edge, #0b0612); font-family: var(--f-pix); white-space: nowrap; transition: transform .12s }
+.en-host:hover .en-box { transform: translate(-1px, -1px) }
+.en-box img.en-ico { margin: 0; image-rendering: pixelated; filter: drop-shadow(0 0 6px rgba(255, 210, 63, .45)) }
+.en-box.zero img.en-ico { filter: grayscale(.8) brightness(.8) }
+.en-num { font-size: 16px; line-height: 1; color: var(--moon) }
+.en-num b { font-weight: 400 }
+.en-num small { font-size: 12px; color: var(--muted) }
+.en-mid { display: grid; gap: 2px; min-width: 64px }
+.en-bar { position: relative; height: 6px; border: 1px solid var(--edge, #0b0612); border-radius: 2px; background: rgba(0, 0, 0, .45); overflow: hidden }
+.en-bar i { position: absolute; inset: 0 auto 0 0; background: repeating-linear-gradient(90deg, #ffd24a 0 5px, #d49c22 5px 6px); box-shadow: inset 0 1px 0 #fff2a8 }
+.en-box.cheia .en-bar i { background: repeating-linear-gradient(90deg, #fff2a8 0 5px, #ffd24a 5px 6px) }
+.en-sub { font-size: 10px; line-height: 1; color: var(--muted) }
+.en-custo { font-size: 11px; color: var(--ink); padding: 1px 6px; border-radius: 6px; background: rgba(255, 210, 63, .12); border: 1px solid rgba(255, 210, 63, .35) }
+.en-custo b { font-weight: 400; color: var(--moon) }
+.en-custo.falta { background: rgba(255, 46, 77, .16); border-color: rgba(255, 46, 77, .55) }
+.en-custo.falta b { color: var(--blood) }
+
+.en-rec { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 8px; border: 2px solid var(--edge, #0b0612); background: #3a2a10; color: #ffe7a6;
+  font-family: var(--f-pix); font-size: 11px; white-space: nowrap; box-shadow: 2px 2px 0 var(--edge, #0b0612); cursor: pointer }
+.en-rec:hover:not(:disabled) { background: #54401a }
+.en-rec:disabled { opacity: .55; cursor: not-allowed }
+.en-rec img.ico { margin: 0 }
+.en-rec.big { font-size: 14px; padding: 8px 14px }
+
+/* botão de partir sem energia */
+.en-cta { display: inline-flex; align-items: center; gap: 3px; font-family: var(--f-pix); font-size: 12px; color: #ffe7a6; white-space: nowrap }
+.en-cta img.ico { margin: 0 }
+button.en-bloq, button.en-bloq:hover { filter: grayscale(.85) brightness(.75); cursor: not-allowed; transform: none }
+button.en-bloq::after { animation: none !important }
+button.en-bloq .en-cta { color: #fff; font-size: 14px }
+
+/* tela "Sem energia" */
+.en-modal .mbody { display: grid; gap: 12px; justify-items: start }
+.en-modal .en-box { padding: 6px 12px 6px 6px }
+.en-modal .en-num { font-size: 22px }
+.en-falta { margin: 0; font-family: var(--f-display); font-size: 22px; color: var(--ink) }
+.en-falta b { color: var(--moon); font-weight: 400 }
+.en-nota { margin: 0; color: var(--muted); font-size: 14px }
+.en-nota b { color: var(--ink) }
+.en-nota.fino { font-size: 12px }
+.en-acts { display: flex; flex-wrap: wrap; gap: 10px }
+
+/* Hub: o medidor fica antes dos recursos, no topo */
+.hb-top .en-host { margin-left: auto }
+.hb-top .en-host + .hb-res { margin-left: 0 }
+@media (max-width: 720px) {
+  .hb-top .en-host { order: 3; flex-basis: 100%; margin-left: 0; flex-wrap: wrap }
+  .en-rec span { max-width: 52vw; overflow: hidden; text-overflow: ellipsis }
+}

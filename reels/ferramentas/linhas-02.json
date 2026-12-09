@@ -1,0 +1,12 @@
+[
+ ["1", "Você acha que só Pokémon tem shiny?", {"rate": "+14%", "pitch": "+6%"}],
+ ["2", "No Lua de Sangue, os zumbis também têm!", {"rate": "+16%", "pitch": "+6%", "volume": "+10%"}],
+ ["3", "Todo zumbi pode vir em três formas: comum, enluarado... e plenilunar.", {"rate": "+12%", "pitch": "+3%"}],
+ ["4", "O enluarado é raro: ganha cores novas e um brilho prateado.", {"rate": "+14%", "pitch": "+3%"}],
+ ["5", "O plenilunar é épico: muda a cor e até a forma do corpo.", {"rate": "+14%", "pitch": "+5%"}],
+ ["6", "E não é só visual: ele vem com mais vida, bate mais forte e turbina os golpes.", {"rate": "+16%", "pitch": "+3%"}],
+ ["7", "E na noite de Lua de Sangue, eles têm muito mais chance de aparecer!", {"rate": "+14%", "pitch": "+4%"}],
+ ["8", "Matou? Fica registrado no seu bestiário, pra você se exibir.", {"rate": "+14%", "pitch": "+3%"}],
+ ["9", "E os chefes?... Esses têm uma forma só deles.", {"rate": "+0%", "pitch": "-4%"}],
+ ["10", "Quer ver? Comenta aí.", {"rate": "+8%", "pitch": "+2%"}]
+]

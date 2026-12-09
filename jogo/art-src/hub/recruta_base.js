@@ -49,6 +49,8 @@ const RECRUTA_BASE=(function(){
   function make(cfg){
     const FW=cfg.FW||196, FH=cfg.FH||160, GROUND=cfg.GROUND||154, AX=cfg.AX||92, RIM=cfg.rim||'#a9c8f0';
     const B=Object.assign({},BODY[cfg.f?'f':'m'],cfg.body||{});
+    // proporção heroica (padrão Cosmic Invasion): tronco, membros, punhos e botas mais largos em todo o elenco
+    if(!cfg.semHeroico){ const HR=B.f?1.08:1.12; for(const k of ['wU','wE','wW','wT','wK','wA']) B[k]*=HR; B.fist*=B.f?1.12:1.18; B.shoe*=1.12; B.foot*=1.06; B.tsx*=B.f?1.05:1.08; }
     // tronco em 3/4 de perfil (casa com as pernas de lado): ombros juntos, peito mais estreito
     const PROF=Object.assign({sh:0.5,shO:1.2,tx:0.8},cfg.prof||{}); B.shF=B.shF*PROF.sh+PROF.shO; B.shB=B.shB*PROF.sh+PROF.shO; B.tsx*=PROF.tx;
     const SK_=cfg.skins||SKINS;
@@ -206,7 +208,7 @@ const RECRUTA_BASE=(function(){
       if(A.extra) A.extra(p,M,sh,el,wr,front,P,{vol,band,sideOff,wU,wE,wW});
       fist(p,M,el,wr,A.glove);
     }
-    function drawBoot(p,M,a,ang,L){
+    function drawBoot(p,M,a,ang,L,sole){
       const BR=M[L.boot||'boot'], BX=M[(L.boot||'boot')+'X'], SO=M[L.sole||'sole'];
       xfs(p.cx,ang,a.x,a.y,B.shoe,B.shoe);
       p.F(BR[1]); p.poly([[-5.4,-7],[3,-7],[3.6,-2],[6,-0.6],[11,0.6],[12.8,3],[12.6,4.6],[-6,4.6],[-6.2,-2]]);
@@ -218,9 +220,10 @@ const RECRUTA_BASE=(function(){
       if(L.lace){ p.F(M[L.lace][1]); [[-1,-5.4],[0.4,-3.4],[2,-1.6]].forEach(([x,y])=>p.rect(x,y,1.8,0.8)); }
       p.F(SO[1]); p.poly([[-6.6,3.6],[13,3.6],[13.4,5.2],[12.4,6.2],[-6.6,6.2]]); p.F(SO[2]); p.rect(-6.6,5.3,19,0.9); for(let x=-5;x<12;x+=2.6) p.rect(x,5.2,1.2,1);
       if(L.mud){ p.F(M[L.mud][1]); p.rect(-4,2.4,3,1.2); p.rect(6,2,2,1); }
+      if(sole) MOVESET.soleFace(p,SO,-6.6,13,5.6,4.6);
       p.id();
     }
-    function drawChinelo(p,M,a,ang,L){
+    function drawChinelo(p,M,a,ang,L,sole){
       const SO=M[L.sole||'sole'], ST=M[L.strap||'strap'];
       xfs(p.cx,ang,a.x,a.y,B.shoe,B.shoe);
       // pé à mostra
@@ -232,6 +235,7 @@ const RECRUTA_BASE=(function(){
       p.F(SO[1]); p.poly([[-6.2,4],[13,4],[13.4,5.2],[12.6,6.2],[-6.2,6.2]]); p.F(SO[0]); p.rect(-5.4,4,17,0.8); p.F(SO[2]); p.rect(-6.2,5.4,19,0.8);
       // tira em V
       p.F(ST[1]); p.poly([[6.4,1.8],[7.6,1.4],[3,4.2],[1.4,4.2]]); p.poly([[6.4,1.8],[7.6,1.4],[9.6,4.2],[8.2,4.2]]); p.F(ST[0]); p.rect(6.4,1.4,1.2,0.8);
+      if(sole){ MOVESET.soleFace(p,SO,-6.2,13,6,3.6); p.F(ST[2]); p.ell(6.8,7.8,0.9,0.9); }
       p.id();
     }
     function footAng(sk,front,P){
@@ -264,7 +268,9 @@ const RECRUTA_BASE=(function(){
       }
       if(front && L.patch){ const PA=M[L.patch]; p.F(PA[1]); p.ell(knee.x+0.8,knee.y,4.4,3.8); p.F(PA[0]); p.ell(knee.x+1.8,knee.y-1.2,2,1.4); p.F(PA[3]); [[-3,-3],[2.8,-2.6],[3,2.4],[-2.8,2.6]].forEach(([x,y])=>p.rect(knee.x+0.8+x,knee.y+y,0.8,0.8)); }
       if(L.extra) L.extra(p,M,hip,knee,ankle,front,{vol,sideOff,wT,wK,wA});
-      if(L.shoe==='chinelo') drawChinelo(p,M,ankle,footAng(sk,front,P),L); else drawBoot(p,M,ankle,footAng(sk,front,P),L);
+      MOVESET.backLeg(p,M,P,hip,knee,ankle,{PR,PX,wT,bare:L.style==='bermuda'});
+      const so=MOVESET.soleShow(P,front,GROUND-(ankle.y+B.foot),front?P.lFk:P.lBk);
+      if(L.shoe==='chinelo') drawChinelo(p,M,ankle,footAng(sk,front,P),L,so); else drawBoot(p,M,ankle,footAng(sk,front,P),L,so);
     }
     const TMALE=[[-9.4,3],[9.4,3],[9.6,-3],[8.6,-9],[10.6,-15],[12.4,-21],[12.6,-25.4],[10.4,-29.4],[4.6,-32.2],[-3.6,-32.2],[-10.4,-29.8],[-12.8,-25.6],[-12.4,-20],[-10.2,-14],[-9,-8],[-10,-2]];
     const TFEM=[[-9.6,3],[9.4,3],[9.6,-3],[7.8,-9],[8.4,-13.4],[10.6,-18],[10.8,-23],[9,-27.6],[3.8,-30.8],[-3,-30.8],[-8.6,-28.4],[-10.4,-24.4],[-9.6,-19],[-7.8,-13],[-8.2,-8],[-9.8,-2]];
@@ -301,6 +307,10 @@ const RECRUTA_BASE=(function(){
         p.F(PR[2]); [-8,0.6].forEach(x=>p.rect(x,-3.4,1.2,3.6));
         p.F(M.buckle[1]); p.rect(5,-3.6,3.6,3.6); p.F(BL[2]); p.rect(6,-2.6,1.6,1.6); p.F(M.buckle[0]); p.rect(5,-3.6,3.6,0.8); }
       if(cfg.torso) cfg.torso(p,M,sk,P,{R,X,f,body,clip:(pts,fn)=>clip(p,pts,fn)});
+      // costas desenhadas (vw / quina): estampa repetida só se cfg.patternBack; cfg.backTorso = alças, colete, suspensório nas costas
+      MOVESET.backTorso(p,M,P,{R,X,f,PR,PX,BL:cfg.noBelt?null:M[cfg.belt||'belt'],noYoke:cfg.noYoke,
+        pattern:cfg.pattern&&cfg.patternBack?(pp)=>cfg.pattern(pp,M,sk,P,{R,X,f,back:1}):null,
+        extra:cfg.backTorso?(pp)=>cfg.backTorso(pp,M,sk,P,{R,X,f}):null, beltExtra:cfg.backBelt?(pp)=>cfg.backBelt(pp,M,sk,P,{R,X,f}):null});
       p.id();
     }
     function drawHead(p,M,sk,P){
@@ -314,10 +324,11 @@ const RECRUTA_BASE=(function(){
       p.F(M.skin[1]); p.ell(-3.4,-12.4,2.6,3.6); p.F(M.skin[2]); p.ell(-3.1,-12.2,1.3,2.3); p.F(M.skin[3]); p.rect(-3.4,-12.8,0.8,1.8);
       if(Hc.beard) Hc.beard(p,M,P);
       const sq=P.brow===2&&P.mouth===2;
-      if(P.blink>=0.5||sq){ p.F(M.skin[3]); if(sq) p.poly([[4.6,-14.6],[9.4,-13.6],[9.4,-12.6],[4.6,-12.8]]); else p.rect(4.4,-13.4,5,1); p.rect(10.8,-13.6,1.8,0.9); }
+      if(P.blink>=0.5){ p.F(M.skin[3]); p.rect(4.4,-13.4,5,1); p.rect(10.8,-13.6,1.8,0.9); }
+      else if(sq){ p.F(M.eye[0]); p.poly([[4.6,-14.2],[9.6,-13.6],[9.6,-12],[4.6,-12.4]]); p.F(M.iris[3]); p.rect(7.6,-14,1.8,2); p.F(M.skin[3]); p.poly([[4.2,-15.2],[9.8,-14.6],[9.8,-13.6],[4.2,-14.2]]); p.rect(10.8,-13.6,1.8,0.9); }
       else {
-        p.F(M.eye[1]); p.ell(6.9,-13.3,2.7,2.2); p.F(M.eye[2]); p.rect(4.6,-12,4.8,0.9);
-        p.F(M.iris[1]); p.rect(7.1,-14.8,2.2,3); p.F(M.iris[3]); p.rect(7.8,-14.2,1.1,1.8); p.F(M.eye[0]); p.rect(7.2,-14.8,0.9,0.9);
+        p.F(M.eye[0]); p.ell(6.9,-13.1,2.9,2.4);
+        p.F(M.iris[1]); p.rect(7.6,-14.6,1.9,3); p.F(M.iris[3]); p.rect(8.2,-14,1.1,2); p.F(M.eye[0]); p.rect(7.6,-14.6,0.8,0.8);
         p.F(M.skin[3]); p.poly([[4,-15.4],[9.8,-15.8],[9.8,-14.8],[4.4,-14.6]]);
         if(f){ p.rect(9.4,-16.4,1.4,1); p.rect(3.6,-15.2,1,0.9); }
         p.F(M.skin[2]); p.rect(4.4,-11,4.6,0.8);
@@ -335,7 +346,8 @@ const RECRUTA_BASE=(function(){
       else if(m===3){ p.F(M.mouth[2]); p.poly([[7,-6.8],[12.8,-7.6],[11.6,-4.2],[8.2,-4.4]]); p.F(M.teeth[1]); p.rect(7.6,-6.8,4.8,1.3); p.F(M.skin[2]); p.rect(6,-7.8,1,1.6); }
       else { p.F(f?M.mouth[0]:M.mouth[2]); p.rect(7.8,-6,4.4,f?1.4:1); p.F(M.skin[2]); p.rect(8.4,-4.6,3,0.8); }
       if(Hc.stache) Hc.stache(p,M,P);
-      if(Hc.hair) Hc.hair(p,M,P,{dome});
+      const BK=P.vw>=0.5; if(BK) MOVESET.backHead(p,M,{style:Hc.backStyle||'curto'}); // de costas: nuca/cabelo de trás no lugar do rosto
+      if(Hc.hair&&!BK) Hc.hair(p,M,P,{dome});
       if(Hc.hat) Hc.hat(p,M,P,{dome});
       p.id();
     }
@@ -361,19 +373,22 @@ const RECRUTA_BASE=(function(){
       return (mcache[skin]=M);
     }
     const cache=PIX.cache();
-    function frame(skin,tool,anim,fi,step=5){
+    // modelo = id do modelo de arma equipado (ELENCO[x].arma.modelos): o tool.draw do rig lê P.modelo para desenhar a variante
+    function frame(skin,tool,anim,fi,step=5,modelo=''){
       if(!ANIMS[anim]) anim='idle';
-      const K=PIX.getK(), t=tool||cfg.toolFor(anim), key=skin+'|'+t+'|'+anim+'|'+fi+'|'+step+'@'+K; if(cache.has(key)) return cache.get(key);
+      const K=PIX.getK(), t=tool||cfg.toolFor(anim), key=skin+'|'+t+'|'+modelo+'|'+anim+'|'+fi+'|'+step+'@'+K; if(cache.has(key)) return cache.get(key);
       if(cache.size>700) cache.delete(cache.keys().next().value);
-      const P=poseOf(anim,fi); P.tool=t; const TL=cfg.tools[t], M=mats(skin), sk=skeleton(P,TL);
+      const P=poseOf(anim,fi); P.tool=t; P.modelo=modelo; const TL=cfg.tools[t], M=mats(skin), sk=skeleton(P,TL);
       const pen=(c,u)=>{ const p=mkPen(c,u); p.cx=c; return p; };
       const parts=[
         {back:true, draw:(c,u)=>drawArm(pen(c,u),M,sk.shB,sk.elB,sk.wrB,false,P)},
         {back:true, draw:(c,u)=>drawLeg(pen(c,u),M,sk,false,P)},
       ];
-      if(cfg.behind) parts.push({draw:(c,u)=>cfg.behind(pen(c,u),M,sk,P,{torsoXf,xfs,vol,band})});
+      const BK=P.vw>=0.5, beh=cfg.behind?{draw:(c,u)=>cfg.behind(pen(c,u),M,sk,P,{torsoXf,xfs,vol,band})}:null;
+      if(beh&&!BK) parts.push(beh);
       parts.push({draw:(c,u)=>drawHairBack(pen(c,u),M,sk,P)});
       parts.push({draw:(c,u)=>drawTorso(pen(c,u),M,sk,P)});
+      if(beh&&BK) parts.push(beh); // de costas: o que vai nas costas (saco, mochila) passa pra frente do tronco
       parts.push({draw:(c,u)=>drawLeg(pen(c,u),M,sk,true,P)});
       if(cfg.overLegs) parts.push({draw:(c,u)=>{ const p=pen(c,u); torsoXf(p,sk); cfg.overLegs(p,M,sk,P,{vol,band}); p.id(); }});
       parts.push({draw:(c,u)=>drawHead(pen(c,u),M,sk,P)});
@@ -385,13 +400,21 @@ const RECRUTA_BASE=(function(){
       if(cfg.front) parts.push({draw:(c,u)=>{ const p=pen(c,u); cfg.front(p,M,sk,P,{star}); p.id(); }});
       if(P.impact) parts.push({noShade:true,smear:true,draw:(c,u)=>{ const p=pen(c,u), q=P.kick?MOVESET.kickTip(sk,P):lp(sk.wrF,P.aFe+P.bat-sk.ro,TL.len); p.id(); star(p,q,P.impact>=2?16:11,M.smear[1],M.smear[0]); }});
       if(cfg.fx) parts.push({noShade:true,smear:true,draw:(c,u)=>{ const p=pen(c,u); p.id(); cfg.fx(p,M,sk,P,{star,lp,TL}); p.id(); }});
-      const cv=compose({FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM}); if(step>=4) thick(cv);
+      const cv=compose({view:P,FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM}); if(step>=4) thick(cv);
       const tip=lp(sk.wrF,P.aFe+P.bat-sk.ro,TL.len);
       const sc=q=>({x:q.x*K,y:q.y*K}); cv._tip=sc(tip); cv._hand=sc(sk.wrF); cv._handB=sc(sk.wrB); cv._head=sc(sk.H(4.5,-33.6)); cv._hip=sc(sk.hip); cv._mouth=sc(sk.H(16,-5));
       if(cfg.anchors) cfg.anchors(cv,sk,sc);
       cache.set(key,cv); return cv;
     }
-    return {FW,FH,GROUND,AX,SKINS:SK_,ANIMS,poseOf,frame,mats,tools:cfg.tools,toolFor:cfg.toolFor,FX:cfg.FX||{},NAMES:cfg.NAMES||{}};
+  MOVESET.cine(ANIMS.combo); MOVESET.cine(ANIMS.comboB); // combo 2.5D: quina na antecipação, 2 quadros de rastro, follow-through
+    /* Contrato do elenco (src/art/sprites.ts): frameM(skin, modelo, anim, fi) = quadro com o modelo de arma equipado;
+       armaIcon(modelo, px) = ícone daquele modelo, desenhado pelo mesmo tool.draw (o que aparece no Arsenal é o que vai pra luta). */
+    function frameM(skin,modelo,anim,fi,step=5){ return frame(skin,null,anim,fi,step,modelo||''); }
+    function armaIcon(modelo,px=64){
+      const t=cfg.toolFor('idle'), TL=cfg.tools[t], M=mats('media');
+      return ARMAS_ICON.tool(String(cfg.id||t)+'|'+modelo,M,(p,b,ang)=>TL.draw(p,M,b,ang,{modelo:modelo||'',inhand:1,icon:1}),px);
+    }
+    return {FW,FH,GROUND,AX,SKINS:SK_,ANIMS,poseOf,frame,frameM,armaIcon,mats,tools:cfg.tools,toolFor:cfg.toolFor,FX:cfg.FX||{},NAMES:cfg.NAMES||{}};
   }
   return {make,SKINS,R4,RX};
 })();

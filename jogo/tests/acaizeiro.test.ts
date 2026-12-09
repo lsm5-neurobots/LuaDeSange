@@ -1,6 +1,6 @@
 // Zumbi Açaizeiro (Ver-o-Peso): rasteira com faixa de aviso que derruba e termina de joelho (+30%), derrame de açaí com
 // círculo no alvo e poça roxa (-45%, máx. 2, 5 s / 6 s enluarado, pega zumbis também), paneiro (-30% por trás, quebra
-// em 6 golpes: +20% e sem rasteira, solta comida). Mundo mínimo; a IA é registrada aqui no teste.
+// em 6 golpes: +20% e sem rasteira, solta 1 ficha). Mundo mínimo; a IA é registrada aqui no teste.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -63,7 +63,7 @@ describe('Zumbi Açaizeiro', () => {
     expect(until('spill', 4)).toBe(300);
   });
 
-  it('paneiro: por trás passa 70% e conta; 6 golpes quebram (+20%, comida no chão, poça)', () => {
+  it('paneiro: por trás passa 70% e conta; 6 golpes quebram (+20%, ficha no chão, poça)', () => {
     const w = world(); const z = acai(w); // olha pra esquerda
     damageZ(w, z, 40, 1, fighter(w, 170)); // de frente
     expect(z.hp).toBe(960);
@@ -72,7 +72,7 @@ describe('Zumbi Açaizeiro', () => {
     expect(hp1 - z.hp).toBe(Math.round(40 * BACK_MUL));
     for (let i = 1; i < BASKET_HITS; i++) damageZ(w, z, 10, 1, atras);
     expect(z.broken).toBe(true);
-    expect((w as any).items.some((it: any) => it.id === 'comida')).toBe(true);
+    expect((w as any).items.some((it: any) => it.id === 'fichas')).toBe(true);
     expect(poolsOf(z).length).toBe(1);
     const hp2 = z.hp; damageZ(w, z, 40, 1, atras);
     expect(hp2 - z.hp).toBe(Math.round(40 * BROKEN_MUL));

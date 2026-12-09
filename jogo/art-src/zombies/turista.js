@@ -635,7 +635,7 @@ const TURISTA=(function(){
     let fx=null;
     if(P.fl>0){ fx=P.cloose>=0.5?(()=>{ const a=rad(P.cdr), x=AX+P.cdx, y=GROUND-9-P.cdy; return {x:x+(3.3*Math.cos(a)+6.4*Math.sin(a))*1.45, y:y+(3.3*Math.sin(a)-6.4*Math.cos(a))*1.45}; })():sk.CW(4.8,-6.4);
       const k=P.fl>=1?1:0.55; parts.push({noShade:true, noRim:true, draw:(c,u)=>drawBurst(c,u,M,fx.x,fx.y,k)}); }
-    const cv=compose({FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]}); if(step>=4) heavyOutline(cv);
+    const cv=compose({view:P,FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]}); if(step>=4) heavyOutline(cv);
     const sc=q=>({x:q.x*K,y:q.y*K}); cv._eye=sc(sk.H(8.6,-9.6)); cv._mouth=sc(sk.H(10,-2)); cv._hand=sc(sk.wrF); cv._head=sc(sk.H(3,-13)); cv._handB=sc(sk.wrB);
     cv._lens=sc(sk.CW(9.6,-0.4)); if(fx) cv._flash=sc(fx);
     cache.set(key,cv); if(cache.size>900) cache.delete(cache.keys().next().value);

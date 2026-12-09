@@ -12,7 +12,8 @@ export function makeRng(seed = Date.now()): Rng {
   };
 }
 
-export const rng: Rng = Math.random;
+/** Chama Math.random na hora (não captura a referência): o modo de verificação semeia Math.random (?seed). */
+export const rng: Rng = () => Math.random();
 export const pick = <T>(arr: readonly T[], r: Rng = rng): T => arr[Math.floor(r() * arr.length)];
 export const chance = (p: number, r: Rng = rng): boolean => r() < p;
 export const randInt = (min: number, max: number, r: Rng = rng): number => min + Math.floor(r() * (max - min + 1));

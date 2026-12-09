@@ -4,6 +4,7 @@ import {
 } from '../src/game/golpes';
 import { GOLPES, GOLPE_IDS, GOLPE_MAX, golpeCd, golpeCusto, golpeDano, golpeSlots } from '../src/data/golpes';
 import { teamMember } from '../src/game/team';
+import { GOLPE_PRECO } from '../src/data/balance';
 import { fresh, rich } from './helpers';
 
 const withHero = () => { const s = rich(fresh()); s.hero = { nome: 'Zé' }; return s; };
@@ -39,9 +40,10 @@ describe('golpes: liberar e upar', () => {
   it('liberar cobra, equipa sozinho no slot livre e upar sobe até o máximo', () => {
     const s = withHero();
     s.heroLv = 20;
-    const c = upCost(s, 'hero', 'meia_lua'), antes = s.res.madeira;
+    const c = upCost(s, 'hero', 'meia_lua'), antes = s.res.fichas;
     expect(upGolpe(s, 'hero', 'meia_lua')).toBe(true);
-    expect(s.res.madeira).toBe(antes - (c.madeira ?? 0));
+    expect(c).toEqual({ fichas: GOLPE_PRECO.meia_lua.fichas });
+    expect(s.res.fichas).toBe(antes - (c.fichas ?? 0));
     expect(golpeNv(s, 'hero', 'meia_lua')).toBe(1);
     expect(equippedGolpes(s, 'hero')).toEqual([{ id: 'meia_lua', nv: 1 }]);
     for (let i = 0; i < 10; i++) upGolpe(s, 'hero', 'meia_lua');

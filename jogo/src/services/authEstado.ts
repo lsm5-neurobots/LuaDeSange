@@ -10,7 +10,15 @@ export const authExigida = (): boolean => exigida;
 export const temSessao = (): boolean => sessao;
 
 export function definirAuthExigida(v: boolean): void { exigida = v; }
-export function definirSessao(v: boolean): void { sessao = v; }
+export function definirSessao(v: boolean): void { sessao = v; if (!v) conta = null; }
+
+/** Conta logada, para mostrar na tela (fica só na memória; o Firestore não guarda e-mail). */
+export type ContaInfo = { email: string; nome: string; google: boolean };
+let conta: ContaInfo | null = null;
+export function definirConta(c: ContaInfo | null): void { conta = c; }
+export const contaAtual = (): ContaInfo | null => conta;
+/** Texto curto da conta: o e-mail, ou o nome se não houver e-mail. */
+export const contaRotulo = (): string => conta ? (conta.email || conta.nome) : '';
 
 function limparRedirect(): void {
   try { sessionStorage.removeItem(REDIRECT_KEY); } catch { /* sem storage */ }

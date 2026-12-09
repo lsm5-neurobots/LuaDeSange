@@ -115,3 +115,20 @@
 | 109-cosmiccircus-gameplay1.jpg | https://thecosmiccircus.com/wp-content/uploads/2026/01/marvel-cosmic-invasion-game-play1598724895257510520-e1767379767315.jpeg | https://thecosmiccircus.com/game-review-marvel-cosmic-invasion/ |
 | 110-cosmiccircus-gameplay2.jpg | https://thecosmiccircus.com/wp-content/uploads/2026/01/marvel-cosmic-invasion-game-play23534394172473051670-e1767379837731.jpg | https://thecosmiccircus.com/game-review-marvel-cosmic-invasion/ |
 | 111-gamespew-body.jpg | https://www.gamespew.com/wp-content/uploads/2025/08/Marvel-Cosmic-Invasion-body.jpg | https://www.gamespew.com/2025/12/marvel-cosmic-invasion-review/ |
+
+## titulo/ — telas de título e menus (referência da tela inicial)
+
+Quadros/miniaturas de vídeos de gameplay (YouTube) baixados por um agente anterior; a URL exata de cada um não foi registrada no download. O sufixo do nome é o trecho do id de origem.
+
+| Arquivo | Jogo | Conteúdo |
+|---|---|---|
+| t01-mci-titulo-Q8pXk1P.jpg | Marvel Cosmic Invasion | título "press any button" |
+| t02-mci-titulo-menu-7K_ig1C.jpg | Marvel Cosmic Invasion | título com versão no canto e créditos |
+| t03-mci-menu-Wov-3x9.jpg | Marvel Cosmic Invasion | título |
+| t04-mci-demo-titulo-CifyaW5.jpg | Marvel Cosmic Invasion (demo) | título |
+| t05-mci-menu-q72m.jpg | Marvel Cosmic Invasion | key art (capa da trilha) |
+| t06-mci-demo-menu-R_cftRj.jpg | Marvel Cosmic Invasion (demo) | título escurecendo pra menu |
+| t07-mci-settings-FJw6Mv.jpg | Marvel Cosmic Invasion | configurações |
+| t08/t09-tmnt-titulo-*.jpg | TMNT: Shredder's Revenge | logo/título |
+| t10/t11-sor4-titulo-*.jpg | Streets of Rage 4 | título com key art |
+| t12-mci-menu-storyboard-M0..M2.jpg | Marvel Cosmic Invasion | storyboard título → menu (menu à direita, barra vermelha, perfil e descrição embaixo) |

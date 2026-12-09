@@ -5,13 +5,15 @@
 import type { AnimDef } from '../art/legacy';
 import { aliveZ, animFrac, clampY, rnd, setAnim, spawnFx, type Fighter, type World, type Zombie } from './world';
 import { damageZ, knock, launch } from './combat';
+import { juggleZ, manualFx } from './ci';
+import { DEBUG } from '../core/debug';
 
 type Mem = { cd: Record<string, number>; hist: string[]; apT: number; tauntCd: number };
 const mem = (f: Fighter): Mem => (f._mv ??= { cd: {}, hist: [], apT: 0, tauntCd: 4 }) as Mem;
 
 export const animsOf = (w: World, f: Fighter): Record<string, AnimDef> => (f.rig === 'vigia' ? w.A.VIGIA.ANIMS : f.art!.F.ANIMS);
 /** diagnóstico (A/B de desempenho): window.__mvOff = true volta ao combo clássico */
-const off = () => typeof window !== 'undefined' && !!(window as any).__mvOff;
+const off = () => DEBUG && typeof window !== 'undefined' && !!(window as any).__mvOff;
 const clampX = (w: World, x: number) => Math.max(w.cam + 20, Math.min(w.cam + w.W - 20, x));
 
 /** Diagnóstico/E2E: quantas vezes cada tipo de golpe/evento aconteceu nesta expedição. */
@@ -26,7 +28,7 @@ export function tickMoveset(w: World, f: Fighter, dt: number, A: AnimDef | undef
   const m = mem(f);
   for (const k in m.cd) m.cd[k] = Math.max(0, m.cd[k] - dt);
   m.apT = Math.max(0, m.apT - dt); m.tauntCd = Math.max(0, m.tauntCd - dt);
-  f.z = A?.z ? w.A.TWEEN.track(A.z, f.fi, animFrac(f, A), 0) : 0;
+  f.z = f.jmp ? f.jz : A?.z ? w.A.TWEEN.track(A.z, f.fi, animFrac(f, A), 0) : 0; // pulo do jogador: física própria (fighter.updateJump)
 }
 
 type Opt = [anim: string, w: number, kind: string, cd: number];
@@ -140,13 +142,13 @@ export function meleeHitX(w: World, f: Fighter, h: HitX, base: number): void {
     damageZ(w, z, dmg * (z.state === 'miss' ? 2 : 1), n, f);
     if (z.boss || z.dead) continue;
     const dir = (Math.sign(z.x - f.x) || f.face) as 1 | -1;
+    if (manualFx(w, f, z, dir, wasAir, dmg)) continue; // golpe do jogador (expedition/ci.ts)
     if (h.pull) { z.x = f.x + f.face * (16 + zw / 2); z.y = clampY(z.y + (f.y - z.y) * 0.7); z.stun = Math.max(z.stun, 0.5); logMv(w, 'e:puxao'); }
     if (h.fling && z.kind !== 'rastejante') { flingZ(w, z, f, dir, 235, 95, dmg * 0.8); logMv(w, 'e:mandouLonge'); }
-    else if (h.spike && wasAir && z.air) { z.air.vz = -300; z.air.vx = dir * 20; logMv(w, 'e:cravada'); }
-    else if (h.juggle && wasAir && z.air) { z.air.vz = 150; z.air.vx = dir * 16; logMv(w, 'e:juggle'); }
+    else if (h.spike && wasAir && z.air) juggleZ(w, z, dir, 'spike');
+    else if (wasAir && z.air) juggleZ(w, z, dir, h.heavy ? 'heavy' : 'light');
     else if (h.launch) { launch(z, dir, h.hi ? 260 : 200); if (z.air) logMv(w, 'e:lancado'); }
     else if (h.knock && !z.air && !z.down) knock(w, z, dir);
-    else if (z.air) z.air.vz = Math.max(z.air.vz, 110);
     if (h.stun && !z.air && !z.down) { z.stun = Math.max(z.stun, h.stun); w.fx('tag', 'TONTO', z.x, z.y - z.K.top * 0.5 - 10); logMv(w, 'e:atordoou'); }
   }
   if (h.slam) { // pancada no chão: poeira e tremida mesmo sem acertar
@@ -157,9 +159,10 @@ export function meleeHitX(w: World, f: Fighter, h: HitX, base: number): void {
   if (h.wave) { ((w as any)._waves ??= []).push({ x: f.x + f.face * 20, y: f.y, dir: f.face, t: 0, dmg: dmg * 0.9, by: f, hit: new Set<number>(), fx: 0 }); logMv(w, 'e:onda'); }
   if (any) {
     f.sp = Math.min(100, f.sp + 6);
-    w.hitstop = h.heavy ? 0.075 : 0.04;
+    w.hitstop = Math.max(w.hitstop, h.heavy ? 0.075 : 0.04);
     w.shake = Math.max(w.shake, h.heavy ? 0.14 : 0.05);
     if (h.launch) f.juggle = 1;
+    f.airHit = true;
   }
 }
 
@@ -199,9 +202,10 @@ export function moveFrameX(w: World, f: Fighter, A: AnimDef, fi: number, base: n
     } else { f.fi = A.n - 1; f.acc = 0; } // errou o agarrão: só a recuperação
   }
   if (A.release === fi && f.held) {
-    const z = f.held as Zombie, t = A.toss ?? { vx: 170, vz: 120 };
+    const z = f.held as Zombie, t = f.mfx === 'throw' ? { vx: 250, vz: 140 } : A.toss ?? { vx: 170, vz: 120 }; // jogador: arremesso de boliche
     f.held = null; z.grabbedBy = null;
     flingZ(w, z, f, f.face, t.vx, t.vz, base * 1.7);
+    if (f.mfx === 'throw') { w.hitstop = Math.max(w.hitstop, 0.06); (z.air as any).far = true; }
     w.fx('burst', 'ARREMESSO!', z.x, f.y - 80); w.shake = Math.max(w.shake, 0.12);
     logMv(w, 'e:arremessou');
   }
@@ -251,7 +255,7 @@ export function thrownHits(w: World, z: Zombie): void {
     if (Math.abs(o.x - z.x) < (o.K.w + z.K.w) * 0.4 + 4 && Math.abs(o.y - z.y) < 14) {
       a.hit.add(o.uid);
       damageZ(w, o, a.dmg ?? 10, 3, a.by);
-      if (!o.dead && !o.boss) launch(o, Math.sign(a.vx) || 1, 150);
+      if (!o.dead && !o.boss) { launch(o, Math.sign(a.vx) || 1, 150); const oa = o.air as { vx: number } | null; if (oa) oa.vx = (Math.sign(a.vx) || 1) * 90; } // boliche: quem leva também voa
       spawnFx(w, 'impactBig', (o.x + z.x) / 2, z.y - 24, a.vx > 0 ? 1 : -1, undefined, 20);
       w.hitstop = 0.06; w.shake = Math.max(w.shake, 0.16);
       logMv(w, 'e:arremessoAcertou');
@@ -264,6 +268,7 @@ export function thrownHits(w: World, z: Zombie): void {
 export function updateReact(w: World, f: Fighter, dt: number, step: () => void, setF: (f: Fighter, a: string) => void, A: () => AnimDef | undefined): boolean {
   if (f.state === 'hurt' && f.anim === 'hurtPush' && f.fi < 3) f.x = clampX(w, f.x - f.face * 80 * dt);
   if (f.state !== 'kd' && f.state !== 'getup') return false;
+  f.hold = false; // lançado saindo de um estado que segura o quadro (stun, agarrão): sem isto a anim não anda e o kd nunca acaba
   step();
   if (f.state === 'kd') {
     if (f.fi < 4) f.x = clampX(w, f.x - f.face * 70 * dt);

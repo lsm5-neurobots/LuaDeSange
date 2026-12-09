@@ -5,20 +5,19 @@ import { artReady, initArt } from './art/legacy';
 import { initFrameStore, frameStore } from './art/frameStore';
 import { preloadIcons } from './art/items';
 import { go, register } from './core/router';
-import { hasGame, loadGame } from './game/state';
-import { modoRemoto } from './services/api';
+import { loadGame } from './game/state';
 import { consumirRedirectGoogle, temSessao } from './services/authEstado';
 import { prepararRede } from './services/rede';
-import { setPendingReport, simularAusencia } from './ui/shelter/offlineReport';
 import { landingScreen } from './ui/screens/landing';
 import { loginScreen } from './ui/screens/login';
 import { createScreen } from './ui/screens/create';
-import { shelterScreen } from './ui/screens/shelter';
+import { hubScreen } from './ui/screens/hub';
 import { expeditionScreen } from './ui/screens/expedition';
 import { initDebugClock } from './game/worldClock';
+import { DEBUG } from './core/debug';
 
-// debug/E2E (só no dev): ?relogio=<ms|ISO> · ?hora=HH · ?clima=chuva|tempestade|neblina|nublado|limpo
-if (import.meta.env.DEV) initDebugClock(location.search);
+// debug/E2E (só no dev): ?relogio=<ms|ISO> · ?hora=HH (mundo) · ?horalocal=HH / ?lua=1|0 (Lua de Sangue 18–24h) · ?clima=chuva|tempestade|neblina|nublado|limpo
+if (DEBUG) initDebugClock(location.search);
 
 async function boot() {
   try { await prepararRede(); }
@@ -32,19 +31,13 @@ async function boot() {
   }
   initArt();
   await Promise.all([loadGame(), initFrameStore()]); // cache persistente de quadros (opcional; sem storage segue sem)
-  if (modoRemoto()) {
-    const { sincronizar } = await import('./services/intent');
-    await sincronizar();
-  }
-  await Promise.race([preloadIcons(), new Promise((r) => setTimeout(r, 1500))]); // ícones do HUD/painéis já feitos
-  // modo loop: simula o tempo fora (até 8 h) logo ao carregar; no Firebase quem faz isso é o sync
-  if (hasGame()) setPendingReport(simularAusencia());
-  // telas em 384×216 voltam a escala padrão dos sprites (a expedição usa a própria, em alta resolução)
+  await Promise.race([preloadIcons(), new Promise((r) => setTimeout(r, 1500))]); // ícones já feitos
+  // telas em escala padrão dos sprites (a expedição usa a própria, em alta resolução)
   const std = <T,>(f: () => T) => () => { initArt(); return f(); };
   register('landing', std(landingScreen));
   register('login', loginScreen);
   register('create', std(createScreen));
-  register('shelter', std(shelterScreen));
+  register('hub', std(hubScreen));
   register('expedition', expeditionScreen);
   const voltouDoGoogle = consumirRedirectGoogle();
   if (voltouDoGoogle && temSessao()) {
@@ -57,10 +50,9 @@ async function boot() {
 
 void boot();
 
-// ganchos de teste/depuração
+// ganchos de teste/depuração (só dev ou build de teste: ver core/debug.ts)
 import * as state from './game/state';
 import * as router from './core/router';
 import * as team from './game/team';
-import * as idle from './game/idleLoop';
 import * as clock from './game/worldClock';
-(window as any).__lds = { state, router, team, idle, clock, frameStore };
+if (DEBUG) (window as any).__lds = { state, router, team, clock, frameStore };

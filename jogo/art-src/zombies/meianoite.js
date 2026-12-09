@@ -652,7 +652,7 @@ const MEIANOITE=(function(){
     if(P.smear&&!P.spin) add({noShade:true,smear:true,noRim:true},p=>drawFallSmear(p,M,sk));
     if(spinRun) add({noShade:true,smear:true,noRim:true},p=>drawSpinSmear(p,M,PXc,sk.shF.y+10,true));
     if(P.steam>0.5) add({noShade:true,noRim:true},p=>drawSteam(p,M,sk,P));
-    const cv=compose({FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]});
+    const cv=compose({view:P,FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]});
     if(step>=4 && !P.flash) heavyBase(cv);
     const sc=q=>({x:q.x*K,y:q.y*K});
     const hc=P.headOff?{x:AX+P.hdX,y:GROUND-P.hdY}:Wd(sk.H(8,-32));

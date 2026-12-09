@@ -895,3 +895,109 @@ function build(){
 const TINT={manha:'rgba(255,214,190,.05)',tarde:'rgba(255,190,110,.06)',anoitecer:'rgba(150,50,90,.14)',noite:'rgba(20,14,64,.14)',lua:'rgba(120,10,26,.4)'};
 return {TINT,setLight,light:()=>LIGHT,build,mid,midTiles,drawMid,idle:ms=>{ engineIdle=true; return idle(ms); },warm,drawFG,FGI,drawSky,drawLights,AREAS,AID,WINDOWS,LAMPS,BULBS,W,H,BASE,WORLD,OUT,RS,TILE};
 })();
+
+/* =====================================================================
+   GIMMICKS 'pantanal_enchente' e 'pantanal_oncas' (src/expedition/gimmicks/pantanal_enchente.ts · pantanal_oncas.ts)
+   PANTANAL.GIM.frame(kind, fi, opts) · 1 un. = 0,5 px lógico. Tudo desenhado olhando/indo para a DIREITA (espelhe).
+   pan_onda (frente da enchente, 3 quadros) · pan_agua (lâmina d'água atrás da frente, ladrilhável, 2 quadros)
+   pan_montinho / pan_pallet (terreno alto: quem está em cima não é derrubado) · pan_espirro (água espirrando, 4 quadros)
+   pan_onca (onça-pintada viva, 9 quadros: 0–3 anda · 4 agacha · 5 bote no ar · 6 patada · 7–8 foge galopando)
+   pan_olhos (olhos no capim: aviso de que a onça vai entrar, 2 quadros)
+   ===================================================================== */
+PANTANAL.GIM=(function(){
+  const {L,rng,tones}=GIMKIT, OL='#170b1c', TAU=Math.PI*2, cos=Math.cos, sin=Math.sin;
+  const AGU=tones('#5e7a6a'), ESP=['#f4f0e0','#c8d8cc','#8aa89a'], TER=tones('#8a6a44'), CAP=tones('#6a8a3a'), MAD=tones('#b08a5a'), TIJ=tones('#a8583a'), PED=tones('#8a8494');
+  const FUR=tones('#e8a23a'), CRE=tones('#f4e2b8'), ROS='#2a1a14', ROSI=PIXmix('#e8a23a','#8a4a1a',.45);
+  function PIXmix(a,b,t){ return PIX.mix(a,b,t); }
+  const wrap=(W,x,f)=>{ f(x); if(x<40) f(x+W); if(x>W-40) f(x-W); };
+  // ---------- onça ----------
+  const ROSP=(()=>{ const R=rng(211), out=[]; for(let gu=-4;gu<=4;gu++) for(let gv=-2;gv<=1;gv++){ const u=gu*.2+(R()-.5)*.12+(gv%2?.1:0), v=gv*.32+.06+(R()-.5)*.1; if(u*u/.8+(v+.1)*(v+.1)/.5<1) out.push([u,v,.75+R()*.4]); } return out; })();
+  function onca(p){
+    const A=[], {cx,cy,len,tilt}=p, rx=len/2, ry=p.ry||17, ct=cos(tilt), st=sin(tilt);
+    const B=(u,v)=>[cx+u*ct-v*st, cy+u*st+v*ct]; // ponto no referencial do corpo
+    const sh=B(rx*.62,4), hp=B(-rx*.62,4);
+    const leg=(o,f,w)=>P=>{ const kx=(o[0]+f[0])/2+(p.knee||0), ky=(o[1]+f[1])/2-2; P.taper(o[0],o[1],kx,ky,w,w*.72); P.taper(kx,ky,f[0],f[1],w*.72,w*.5); };
+    const paw=(f,c)=>P=>P.ell(f[0]+1.6,f[1]-1.4,4.2,2.6);
+    // pernas de lá
+    A.push(L(FUR[2],P=>{ leg(sh,p.fF,12)(P); leg(hp,p.fH,14)(P); }),L(CRE[2],P=>{ paw(p.fF)(P); paw(p.fH)(P); }));
+    // rabo
+    const tb=B(-rx*.9,-3), tp=[tb]; for(let k=1;k<=7;k++){ const t=k/7; tp.push([tb[0]-t*40*(p.tailL||1), tb[1]+sin(t*Math.PI*.8)*(p.tailS??14)-t*t*(p.tailU??10)]); }
+    A.push(L(FUR[1],P=>{ for(let i=1;i<tp.length;i++) P.taper(tp[i-1][0],tp[i-1][1],tp[i][0],tp[i][1],7-i*.5,6.5-i*.5); }),L(ROS,P=>{ for(let i=2;i<tp.length;i+=1) P.circle(tp[i][0],tp[i][1]-1,1.6); P.circle(tp[7][0],tp[7][1],3.2); },{ol:false}));
+    // corpo
+    A.push(L(FUR[1],P=>P.ell(cx,cy,rx,ry,tilt)));
+    A.push(L(CRE[1],P=>{ const b=B(2,ry*.5); P.ell(b[0],b[1],rx*.8,ry*.48,tilt); },{ol:false}),L(FUR[0],P=>{ const b=B(-2,-ry*.62); P.ell(b[0],b[1],rx*.7,ry*.22,tilt); },{ol:false}));
+    A.push(L(ROS,P=>ROSP.forEach(([u,v,s])=>{ const q=B(u*rx,v*ry); P.ring(q[0],q[1],2.6*s,2*s,1.3,1.1); }),{ol:false}),L(ROSI,P=>ROSP.forEach(([u,v,s])=>{ const q=B(u*rx,v*ry); P.ell(q[0],q[1],1.4*s,1*s); }),{ol:false}));
+    // pernas de cá
+    A.push(L(FUR[1],P=>{ leg(sh,p.nF,13)(P); leg(hp,p.nH,15)(P); }),L(ROS,P=>{ [[sh,p.nF],[hp,p.nH]].forEach(([o,f])=>{ P.circle((o[0]*2+f[0])/3,(o[1]*2+f[1])/3,1.5); }); },{ol:false}),L(CRE[1],P=>{ paw(p.nF)(P); paw(p.nH)(P); }));
+    if(p.claw) A.push(L('#ffffff',P=>{ [p.nF,p.fF].forEach(f=>{ for(let k=0;k<3;k++) P.taper(f[0]+3,f[1]-3+k*1.6,f[0]+8,f[1]-4+k*2.2,1.2,.3); }); },{ol:false}));
+    // cabeça
+    const [hx,hy]=p.head, ha=p.ha||0;
+    A.push(L(FUR[1],P=>{ P.taper(sh[0]-4,sh[1]-6,hx-4,hy+2,18,13); P.circle(hx,hy,11); P.ell(hx+9*cos(ha),hy+4+9*sin(ha),7.6,5.6,ha); }));
+    const ear=p.earBack?[[hx-8,hy-7],[hx-3,hy-9]]:[[hx-5,hy-10],[hx+2,hy-11]];
+    A.push(L(FUR[2],P=>ear.forEach(([x,y])=>P.circle(x,y,3.6))),L(ROS,P=>ear.forEach(([x,y])=>P.circle(x,y,1.6)),{ol:false}));
+    A.push(L(CRE[1],P=>{ P.ell(hx+10*cos(ha),hy+6+10*sin(ha),5,3.2,ha); P.ell(hx+2,hy+7,5,3); },{ol:false}));
+    A.push(L(ROS,P=>{ P.circle(hx-4,hy-2,1.2); P.circle(hx+1,hy-6,1); P.circle(hx-6,hy+3,1.1); },{ol:false}));
+    const nx=hx+15*cos(ha)-1, ny=hy+2+15*sin(ha);
+    A.push(L('#c86a5a',P=>P.ell(nx,ny,2.4,1.8)),L('#d8e85a',P=>P.ell(hx+5,hy-3,2.2,1.6)),L(ROS,P=>{ P.rect(hx+5,hy-4.4,1,2.8); },{ol:false}));
+    if(p.mouth){ A.push(L('#5a1a1a',P=>P.poly([[hx+4,hy+5],[nx+2,ny+2],[nx,ny+9],[hx+4,hy+9]])),L('#ffffff',P=>{ P.poly([[nx-2,ny+2],[nx-1,ny+6],[nx,ny+2]]); P.poly([[hx+7,hy+9],[hx+8,hy+6],[hx+9,hy+9]]); },{ol:false})); }
+    return A;
+  }
+  function oncaPose(fi){
+    const gy=84, base={cx:78,cy:50,len:86,tilt:0,head:[126,40],ha:0};
+    if(fi<=3){ const ph=fi/4*TAU, b=fi%2?1:0, cy=50+b, s=(a)=>sin(ph+a), l=(a)=>Math.max(0,cos(ph+a))*5;
+      return {...base,cy,head:[124,40+b],
+        nF:[112+s(0)*10,gy-l(0)], fF:[112+s(Math.PI)*10,gy-1-l(Math.PI)], nH:[48+s(Math.PI)*10,gy-l(Math.PI)], fH:[48+s(0)*10,gy-1-l(0)], tailS:12, tailU:8}; }
+    if(fi===4) return {...base,cy:60,tilt:-.08,head:[122,56],ha:.1,ry:14,knee:-4, nF:[124,gy],fF:[118,gy-1],nH:[56,gy],fH:[50,gy-1], tailS:-4,tailU:22,earBack:true};
+    if(fi===5) return {...base,cy:34,len:98,tilt:-.12,head:[134,20],ha:-.1,ry:13, nF:[150,40],fF:[146,46],nH:[14,46],fH:[20,50], tailS:4,tailU:-6,tailL:1.1,earBack:true};
+    if(fi===6) return {...base,cy:48,tilt:.14,head:[130,46],ha:.2, nF:[146,40],fF:[140,48],nH:[44,gy],fH:[52,gy-1], tailS:0,tailU:18,claw:true,mouth:true,earBack:true};
+    if(fi===7) return {...base,cy:46,len:94,tilt:-.04,head:[132,38],ha:-.05,ry:13, nF:[140,gy-6],fF:[132,gy-2],nH:[16,gy-4],fH:[24,gy-8], tailS:2,tailU:0,tailL:1.15,earBack:true};
+    return {...base,cy:44,len:72,tilt:.04,head:[118,40],ha:.05,ry:16, nF:[84,gy-3],fF:[94,gy],nH:[70,gy-2],fH:[60,gy-6], tailS:6,tailU:14,earBack:true};
+  }
+  const K={
+    pan_onca(fi){ const W=170,H=92; return {W,H,ax:78,ay:84,ground:true,ol:OL,L:onca(oncaPose(fi))}; },
+    pan_olhos(fi){ const W=50,H=36,cx=25,gy=34, A=[];
+      A.push(L(CAP[3],P=>{ for(let k=0;k<9;k++){ const x=4+k*5.2; P.taper(x,gy,x+(k%2?3:-3),gy-18-(k%3)*6,4,1); } }),L(CAP[2],P=>{ for(let k=0;k<9;k+=2){ const x=5+k*5.2; P.taper(x,gy,x+2,gy-12,2.4,.6); } },{ol:false}));
+      if(fi===0) A.push(L('#e8f05a',P=>{ P.ell(cx-6,gy-16,3,2); P.ell(cx+6,gy-16,3,2); },{ol:false}),L(OL,P=>{ P.rect(cx-6.5,gy-17.6,1,3.2); P.rect(cx+5.5,gy-17.6,1,3.2); },{ol:false}));
+      else A.push(L('#e8f05a',P=>{ P.rect(cx-9,gy-16,6,1); P.rect(cx+3,gy-16,6,1); },{ol:false}));
+      return {W,H,ax:cx,ay:gy,ground:true,ol:OL,L:A}; },
+    pan_onda(fi){ const W=136,H=200, A=[], R=rng(400+fi*7), gy=H-2, top=30;
+      const wob=k=>Math.sin(k*1.9+fi*2.1)*4, front=[]; for(let k=0;k<=9;k++) front.push([94+wob(k)-k*.6, top+22+k*(gy-top-22)/9]);
+      const body=[[0,gy],[0,top+24],[26,top+12],[56,top+4],[84,top+6],[100,top+16],...front.map(([x,y])=>[x+2,y]),[96,gy]];
+      A.push(L(AGU[2],P=>P.poly(body)),L(AGU[1],P=>P.poly([[0,gy],[0,top+40],[30,top+28],[62,top+22],[82,top+30],...front.slice(1).map(([x,y])=>[x-12,y]),[80,gy]]),{ol:false}));
+      A.push(L(AGU[3],P=>{ for(let k=0;k<5;k++){ const y=top+50+k*26; P.taper(4+k*3,y+10,40+k*6,y-6,3,1.4); } },{a:.7,ol:false}),L(AGU[0],P=>{ for(let k=0;k<6;k++){ const y=top+40+k*24+(fi*5)%10; P.taper(46+k*2,y,74+k*2,y-8,1.6,.8); } },{ol:false}));
+      // crista que dobra pra frente
+      const lx=[110,116,106][fi], ly=[top+8,top+4,top+12][fi];
+      A.push(L(AGU[1],P=>P.poly([[70,top+4],[92,top-2],[lx,ly],[lx-4,ly+10],[96,top+20]])),L(AGU[3],P=>P.poly([[96,top+18],[lx-4,ly+10],[lx-8,ly+14],[98,top+26]]),{ol:false}));
+      // rolo de espuma na frente (é a linha onde a água encontra o chão seco) e na crista
+      A.push(L(ESP[2],P=>{ front.forEach(([x,y],k)=>P.circle(x+2+(k%3)*1.5,y,9+(k%3)*2)); P.circle(lx-2,ly+2,8); for(let k=0;k<6;k++) P.circle(14+k*14,top+16-Math.sin(k/5*Math.PI)*8,7); }));
+      A.push(L(ESP[1],P=>{ P.path(front.map(([x,y])=>[x,y-1]),11); P.circle(lx-3,ly,6); const cr=[]; for(let k=0;k<6;k++) cr.push([13+k*14,top+14-Math.sin(k/5*Math.PI)*8]); P.path(cr,9); },{ol:false}),L(ESP[0],P=>{ front.forEach(([x,y],k)=>k%2||P.circle(x-1,y-4,2.6)); P.circle(lx-5,ly-2,2.6); },{ol:false}));
+      A.push(L(ESP[1],P=>{ for(let k=0;k<10;k++) P.circle(lx+2+R()*20,ly-6+R()*30,1.4+R()*2.2); for(let k=0;k<8;k++) P.ell(104+R()*22,top+40+R()*(gy-top-50),4,2); P.ell(104,gy-2,16,4); }),L(ESP[0],P=>{ for(let k=0;k<5;k++) P.circle(lx+4+R()*14,ly-2+R()*20,1); },{ol:false}));
+      A.push(L(MAD[2],P=>{ P.taper(30,top+70,50,top+62,3,2.4); P.taper(56,top+120,64,top+134,2.4,2); }),L(CAP[1],P=>{ P.ell(20,top+100,5,2); P.ell(48,top+150,4,1.6); },{ol:false}));
+      return {W,H,ax:96,ay:gy,ground:true,ol:OL,L:A}; },
+    pan_agua(fi){ const W=200,H=150, A=[], R=rng(9);
+      A.push(L(AGU[1],P=>P.rect(0,0,W,H),{a:.82,ol:false}));
+      const rip=[]; for(let i=0;i<26;i++) rip.push({x:R()*W,y:4+R()*(H-8),l:8+R()*18});
+      A.push(L(AGU[0],P=>rip.forEach(r=>wrap(W,(r.x+fi*8)%W,x=>P.ell(x,r.y,r.l,1.4))),{a:.8,ol:false}),L(AGU[2],P=>rip.forEach(r=>wrap(W,(r.x+fi*8+10)%W,x=>P.ell(x,r.y+3,r.l*.7,1.2))),{a:.7,ol:false}));
+      A.push(L(CAP[1],P=>{ for(let i=0;i<6;i++){ const x=(R()*W+fi*10)%W, y=R()*H; wrap(W,x,xx=>P.ell(xx,y,3,1.4)); } },{ol:false}),L(MAD[2],P=>{ for(let i=0;i<3;i++){ const x=(R()*W+fi*10)%W, y=R()*H; wrap(W,x,xx=>P.taper(xx,y,xx+9,y-2,1.6,1.2)); } },{ol:false}));
+      return {W,H,ax:0,ay:0,ground:false,ol:null,L:A}; },
+    pan_montinho(fi){ const W=116,H=52,cx=58,gy=44, A=[], R=rng(13);
+      A.push(L(TER[2],P=>P.poly([[4,gy],[14,gy-14],[34,gy-24],[64,gy-26],[92,gy-20],[108,gy-8],[112,gy]])),L(TER[1],P=>P.poly([[14,gy-12],[34,gy-22],[64,gy-24],[90,gy-18],[100,gy-10],[60,gy-8]]),{ol:false}),L(TER[3],P=>P.ell(cx,gy-1,52,4),{ol:false}));
+      A.push(L(TER[0],P=>{ P.ell(44,gy-21,14,2); P.ell(76,gy-20,8,1.4); },{ol:false}),L(PED[1],P=>{ P.ell(24,gy-6,5,3); P.ell(96,gy-5,4,2.4); }),L(PED[0],P=>{ P.ell(23,gy-7,2,1); },{ol:false}));
+      A.push(L(CAP[2],P=>{ for(let k=0;k<12;k++){ const x=20+k*7+R()*3, y=gy-20-sin(k/11*Math.PI)*6; P.taper(x,y+2,x+(R()-.5)*8,y-8-R()*6,3,.8); } }),L(CAP[0],P=>{ for(let k=0;k<6;k++){ const x=26+k*12; P.taper(x,gy-22,x+2,gy-28,1.4,.4); } },{ol:false}));
+      return {W,H,ax:cx,ay:gy,ground:true,ol:OL,L:A}; },
+    pan_pallet(fi){ const W=116,H=52,cx=58,gy=46, A=[];
+      A.push(L(TIJ[2],P=>{ P.rect(10,gy-14,18,14); P.rect(48,gy-14,18,14); P.rect(88,gy-14,18,14); }),L(TIJ[1],P=>{ P.rect(11,gy-13,16,5); P.rect(49,gy-13,16,5); P.rect(89,gy-13,16,5); },{ol:false}));
+      A.push(L(MAD[2],P=>P.poly([[4,gy-14],[14,gy-30],[110,gy-30],[112,gy-14]])),L(MAD[1],P=>{ for(let k=0;k<6;k++){ const t=k/6; P.poly([[4+t*10+ 0,gy-15-t*15],[110+t*2,gy-15-t*15],[110+t*2+.4,gy-15-(t+.11)*15],[4+(t+.11)*10,gy-15-(t+.11)*15]]); } },{ol:false}),L(MAD[0],P=>{ P.rect(14,gy-30,96,1.2); },{ol:false}));
+      A.push(L(MAD[2],P=>P.rect(4,gy-16,108,5)),L(MAD[1],P=>P.rect(5,gy-16,106,1.4),{ol:false}),L('#3a3438',P=>{ for(let x=12;x<108;x+=24) P.rect(x,gy-14,1.6,1.6); },{ol:false}));
+      return {W,H,ax:cx,ay:gy,ground:true,ol:OL,L:A}; },
+    pan_espirro(fi){ const W=90,H=90,cx=45,gy=84, A=[], R=rng(61);
+      const up=[18,44,40,20][fi], sp=[10,20,30,36][fi];
+      const dr=[]; for(let k=0;k<9;k++){ const a=-Math.PI*(.15+.7*k/8), d=sp*(.6+R()*.5); dr.push([cx+cos(a)*d, gy-6+sin(a)*up*(.6+R()*.5), 2.6+R()*2.4*(1-fi/4)]); }
+      if(fi<3){ const col=(w0,w1,k0)=>P=>{ for(let k=0;k<5;k++){ const x=cx-12+k*6, hh=up*(.55+.45*Math.sin(k/4*Math.PI))*k0; P.taper(x,gy-2,x+(k-2)*(2+fi*2),gy-hh,w0,w1); } }; A.push(L(ESP[2],col(7,3,1)),L(ESP[1],col(4,1.6,.9),{ol:false})); }
+      A.push(L(ESP[1],P=>dr.forEach(([x,y,r])=>P.circle(x,y,r))),L(ESP[0],P=>dr.forEach(([x,y,r])=>P.circle(x-r*.3,y-r*.3,r*.45)),{ol:false}));
+      A.push(L(ESP[1],P=>P.ring(cx,gy-2,10+fi*7,3+fi*1.6,2.4,1.4)));
+      return {W,H,ax:cx,ay:gy,ground:true,ol:OL,L:A}; },
+  };
+  const N={pan_onca:9,pan_olhos:2,pan_onda:3,pan_agua:2,pan_montinho:1,pan_pallet:1,pan_espirro:4};
+  return GIMKIT.make(K,N);
+})();

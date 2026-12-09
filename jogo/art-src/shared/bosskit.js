@@ -184,7 +184,7 @@ const BOSSKIT=(function(){
         if(step>=4) heavyBase(cv); cv._ax=PR.AX*K; cv._gy=PR.GROUND*K;
       } else {
         const sk=o.skeleton(P); o.parts(add,P,M,sk,form,anim);
-        cv=compose({FW:Math.round(o.FW*K),FH:Math.round(o.FH*K),GROUND:o.GROUND*K,parts,M,step,flash:P.flash,rim:o.RIM[form]});
+        cv=compose({view:P,FW:Math.round(o.FW*K),FH:Math.round(o.FH*K),GROUND:o.GROUND*K,parts,M,step,flash:P.flash,rim:o.RIM[form]});
         if(step>=4 && !P.flash) heavyBase(cv);
         if(o.anchors){ const an=o.anchors(sk,P); for(const k in an) cv['_'+k]={x:(ax0+(an[k].x-ax0)*sc)*K,y:(g0+(an[k].y-g0)*sc)*K}; }
       }

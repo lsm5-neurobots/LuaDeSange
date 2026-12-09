@@ -462,7 +462,7 @@ const BARQUEIRO=(function(){
     if(P.net>0.02) parts.push({noRim:true, draw:(c,u)=>drawNet(c,u,M,sk,P)});
     if(P.splash) parts.push({noShade:true, noRim:true, smear:true, draw:(c,u)=>drawSplash(c,u,M,sk,P)});
     if(!Pov || P.drip) parts.push({noShade:true, noRim:true, smear:true, draw:(c,u)=>drawDrips(c,u,M,sk,P)});
-    const cv=compose({FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]}); if(step>=4) heavyOutline(cv);
+    const cv=compose({view:P,FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]}); if(step>=4) heavyOutline(cv);
     const sc=q=>({x:q.x*K,y:q.y*K}); cv._eye=sc(sk.H(8.4,-10.6)); cv._mouth=sc(sk.H(10,-2)); cv._hand=sc(sk.wrF); cv._head=sc(sk.H(3,-13)); cv._blade=sc(sk.o2);
     cache.set(key,cv); if(cache.size>900) cache.delete(cache.keys().next().value);
     return cv;

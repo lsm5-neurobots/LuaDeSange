@@ -481,7 +481,7 @@ const QUEIXADA=(function(){
       {draw:(c,u)=>drawJaw(c,u,M,sk,P,form)},
       {noRim:true, draw:(c,u)=>drawCrest(c,u,M,sk,P,form)}];
     if(P.smear>=0.5||P.dust>0||P.clack>0) parts.push({noShade:true, smear:true, noRim:true, draw:(c,u)=>drawFx(c,u,M,sk,P)});
-    let cv; PIX.setK(K*BS); try{ cv=compose({FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]}); } finally { PIX.setK(K); } if(step>=4) heavyOutline(cv);
+    let cv; PIX.setK(K*BS); try{ cv=compose({view:P,FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]}); } finally { PIX.setK(K); } if(step>=4) heavyOutline(cv);
     const sc=q=>({x:q.x*K*BS,y:q.y*K*BS});
     cv._eye=sc(sk.H(9,-6.4)); cv._mouth=sc(sk.H(18,4)); cv._hand=sc(sk.H(21.6,9)); cv._head=sc(sk.H(7,-5)); cv._tusk=cv._hand; cv._snout=sc(sk.H(30,-1));
     cache.set(key,cv); if(cache.size>900) cache.delete(cache.keys().next().value);

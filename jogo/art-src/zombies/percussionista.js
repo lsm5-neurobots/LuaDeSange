@@ -493,7 +493,7 @@ const PERCUSSIONISTA=(function(){
     parts.push({draw:(c,u)=>drawArm(c,u,M,sk,P,true,form)});
     if(sk.loose) parts.push(drum);
     if(P.ring) parts.push({noShade:true, noRim:true, smear:true, draw:(c,u)=>drawRings(c,u,M,sk,P)});
-    const cv=compose({FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]}); if(step>=4) heavyOutline(cv);
+    const cv=compose({view:P,FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]}); if(step>=4) heavyOutline(cv);
     const sc=q=>({x:q.x*K,y:q.y*K}); cv._eye=sc(sk.H(8.6,-9.6)); cv._mouth=sc(sk.H(10,-2)); cv._hand=sc(sk.wrF); cv._head=sc(sk.H(3,-13)); cv._drum=sc(sk.D(13.5,-12));
     cache.set(key,cv); if(cache.size>900) cache.delete(cache.keys().next().value);
     return cv;

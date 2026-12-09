@@ -16,7 +16,7 @@ export const SK = 1.25;
 /** Unidades lógicas por unidade da arte (hitbox, âncoras, alturas). */
 export const KS = SK / RS;
 export const YMIN = 146, YMAX = 206;
-export const LOOP: Record<string, 1> = { idle: 1, walk: 1, guard: 1, advance: 1, run: 1, fly: 1, tumble: 1, grabbed: 1 };
+export const LOOP: Record<string, 1> = { idle: 1, walk: 1, guard: 1, advance: 1, run: 1, fly: 1, tumble: 1, grabbed: 1, chargeHold: 1 };
 
 export type Form = 'comum' | 'enluarado' | 'plenilunar' | 'normal' | 'furia';
 export const FMUL: Record<Form, { hp: number; dmg: number }> = {
@@ -41,7 +41,7 @@ export interface Zombie extends Anim {
   dead: boolean; deadT: number;
   down: { t: number; dir: number } | null;
   /** thrown = arremessado/mandado longe (projétil): by = quem jogou, hit = uids já atingidos, dmg = dano no impacto */
-  air: { vz: number; vx: number; spin: number; bounced?: boolean; thrown?: boolean; by?: Fighter; hit?: Set<number>; dmg?: number } | null;
+  air: { vz: number; vx: number; spin: number; bounced?: boolean; thrown?: boolean; by?: Fighter; hit?: Set<number>; dmg?: number; /** pulo controlado por gimmick (gimmicks/_mapgim startHop): física do ar não mexe */ gimHop?: boolean } | null;
   react: { k: string; t: number; dur: number } | null;
   flash: number;
   boss: boolean;
@@ -57,6 +57,8 @@ export interface Fighter extends Anim {
   m: TeamMember;
   /** 'vigia' usa o kit completo do ART_EXP.VIGIA; 'generic' usa ActorArt com aliases */
   rig: 'vigia' | 'generic';
+  /** convidado (recruta do mapa): luta junto, mas não segura a expedição de pé, não é assist nem troca */
+  guest?: boolean;
   art: ActorArt | null;
   fam: WeaponFamily;
   w: WeaponFamilyDef;
@@ -80,10 +82,14 @@ export interface Fighter extends Anim {
 export interface Proj { kind: 'acid' | 'rock' | 'hook' | 'bullet'; t: number; d: number; x0: number; y0: number; x1: number; y1: number; x: number; y: number; c?: string; dmg: number; owner?: any; hit?: boolean; done?: boolean; ly?: number; vx?: number; range?: number; from?: Fighter }
 export interface Warn { kind: 'circle' | 'lane'; x?: number; y: number; r?: number; x0?: number; x1?: number; owner?: Zombie; c?: string }
 export interface Spot { t: 'obj' | 'bau'; kind?: string; tipo?: string; x: number; y: number; state: string; done: boolean; anim?: number; tm?: number; closed?: boolean; bonus?: boolean }
-export interface Arena { cam: number; area: any; k: number; list: ZombieId[] }
+export interface Arena {
+  cam: number; area: any; k: number; list: ZombieId[];
+  /** mapa redesenhado (MapDef.rota): arena da rota com tipo de encontro (motor em expedition/encontros) · ri = índice na rota */
+  def?: import('../data/maps/encontros').Arena; ri?: number;
+}
 /** Coletável físico no chão (visual: o recurso já entrou na mochila quando ele nasce). */
 /** Efeito visual animado (arte FX): impacto, poeira, faíscas, clarão... */
-export interface Vfx { kind: string; x: number; y: number; t: number; fps: number; face: 1 | -1; opts?: any; add?: boolean; ground?: boolean }
+export interface Vfx { kind: string; x: number; y: number; t: number; fps: number; face: 1 | -1; opts?: any; add?: boolean; ground?: boolean; /** escala de desenho (estrela de impacto proporcional ao golpe) */ sc?: number }
 export interface Pickup { id: string; n: number; x: number; y: number; z: number; vx: number; vz: number; t: number; fi: number; state: 'pop' | 'rest' | 'magnet' }
 
 /** Ator extra no palco (desenhado pelo render junto das entidades, em coordenadas lógicas). */
@@ -128,16 +134,19 @@ export interface World {
   /** abates por 'tipo:variação' (bestiário) */
   killsForm?: Record<string, number>;
   /** plano da expedição (plan.ts) */
-  planKeys?: Record<string, number>; kits?: number; kitsLevados?: number; kitsUsados?: number; kitCd?: number; kitArena?: number; kitArenaN?: number;
+  kits?: number; kitsLevados?: number; kitsUsados?: number; kitCd?: number; kitArena?: number; kitArenaN?: number;
   bag: Bag;
   /** loot da arena atual ainda não solto: sai aos poucos dos corpos (pickups.arenaDrop) */
   arenaLoot?: Bag; arenaKillsLeft?: number; lastKillAt?: { x: number; y: number };
   /** luta em curso é emboscada do vasculhar (não conta como arena) · áreas que já tiveram emboscada */
   emb?: boolean; embAreas?: string[];
+  /** escaramuças do caminho (data/maps/escaramucas) · ei = próxima ainda não disparada · esc = a que está em luta */
+  escs?: import('../data/maps/escaramucas').EscDef[]; ei?: number; esc?: import('../data/maps/escaramucas').EscDef | null;
   projetos: WeaponFamily[];
   /** armas comuns achadas em baús nesta expedição */
   armasAchadas?: WeaponFamily[];
-  keys: Record<string, number>;
+  /** puzzle de baú aberto: o líder fica preso no baú e o mundo NÃO pausa (zumbis atacam). pzOpen continua só pros diálogos. */
+  bauPz?: BauPuzzle | null;
   miniBoss: boolean; chefe: boolean;
   cleared: number;
   maxArea: number;
@@ -145,7 +154,17 @@ export interface World {
   /** atores extras desenhados ordenados por y (sobreviventes/pets dos encontros) */
   actors?: ExtraActor[];
   /** põe um membro novo no squad no meio da expedição (recruta resgatado com vaga livre); o engine injeta */
-  addFighter?: (m: TeamMember, x: number, y: number) => boolean;
+  addFighter?: (m: TeamMember, x: number, y: number, o?: { guest?: boolean }) => boolean;
+  /** abre uma conversa (pausa o mundo até acabar); o engine injeta */
+  dialogo?: (falas: { quem: Fighter; texto: string }[], kicker: string, onEnd: () => void) => void;
+  /** soma dos cortes de caminho já feitos (encontros tickCorte): o céu usa cam - cortado pra não pular */
+  cortado?: number;
+  /** recruta do mapa ao vivo (HUD de recrutamento lê daqui) */
+  recruta?: import('./types').RecrutaAoVivo;
+  /** motor de encontros dos mapas redesenhados (expedition/encontros): arena em curso, perigos, secretas, métricas */
+  enc?: import('./encontros/estado').EncWorld;
+  /** a arena foi perdida (ex.: alvo do 'defender' caiu): a expedição termina como recuo (guarda o loot, devolve energia) */
+  recuo?: boolean;
   /** manual: verbo do J se houver interação no alcance; commit dispara (vasculhar, abrir, falar) */
   manualJ?: (f: Fighter, commit: boolean) => string | null;
   // hooks de UI (o engine injeta)
@@ -156,15 +175,20 @@ export interface World {
   setIA: (t: string) => void;
   /** HUD: avisa que um golpe especial foi usado (quem, nome do golpe, cor) */
   golpeHud?: (quem: string, golpe: string, cor: string) => void;
-  openPuzzle: (tipo: string, nome: string, done: (ok: boolean, skip: boolean) => void) => void;
+  /** monta o painel do puzzle (canto da cena, sem pausar). done(ok): ok = resolveu; false = desistiu. */
+  openPuzzle: (tipo: string, nome: string, o: { dica: number; dicaNome: string; onErr: (n: number) => void; done: (ok: boolean) => void }) => { cancel(): void; hint(): boolean };
 }
+
+/** Estado do puzzle de baú em andamento. */
+export interface BauPuzzle { sp: Spot; tipo: string; nome: string; t: number; erros: number; extra: number; h?: { cancel(): void; hint(): boolean } | null }
 
 // ---------------- helpers ----------------
 export const clampY = (y: number) => Math.max(YMIN, Math.min(YMAX, y));
 /** onde o lutador para pra vasculhar: colado no objeto, um pouco à frente (y maior) pra ficar desenhado na frente dele */
 export function sprTarget(sp: Spot): { x: number; y: number } { return { x: sp.x - (sp.t === 'bau' ? 16 : 10), y: clampY(sp.y + 8) }; }
 
-export const rnd = Math.random;
+/** Chama Math.random na hora (não captura a referência no import): o replay.ts semeia Math.random (?seed). */
+export const rnd = (): number => Math.random();
 
 export function animDefOf(F: Factory | ActorArt['F'], e: Anim): AnimDef | undefined {
   return F.ANIMS[e.anim];
@@ -198,6 +222,8 @@ export function animFrac(e: Anim, A: AnimDef | undefined): number {
 
 export const aliveZ = (w: World) => w.zs.filter((z) => !z.dead);
 export const aliveF = (w: World) => w.fs.filter((f) => !f.down);
+/** Squad de verdade de pé (sem o recruta convidado): decide se a expedição falhou. */
+export const aliveSquad = (w: World) => w.fs.filter((f) => !f.down && !f.guest);
 
 /** Lutador mais perto do zumbi (reavaliado a cada 0,6 s). */
 export function targetOf(w: World, z: Zombie, dt: number): Fighter | null {
@@ -212,8 +238,8 @@ export function targetOf(w: World, z: Zombie, dt: number): Fighter | null {
 }
 
 /** Dispara um efeito da arte FX no mundo (x/y lógicos; y = ponto do efeito). */
-export function spawnFx(w: World, kind: string, x: number, y: number, face: 1 | -1 = 1, opts?: any, fps = 22, add = false): void {
-  w.vfx.push({ kind, x, y, t: 0, fps, face, opts, add, ground: ['dust', 'dustRun', 'acidSplash'].includes(kind) });
+export function spawnFx(w: World, kind: string, x: number, y: number, face: 1 | -1 = 1, opts?: any, fps = 22, add = false, sc = 1): void {
+  w.vfx.push({ kind, x, y, t: 0, fps, face, opts, add, ground: kind === 'dust' || kind === 'dustRun' || kind === 'acidSplash' || kind === 'bounceDust', sc });
 }
 
 export const curArena = (w: World) => w.arenas[Math.min(w.ai, w.arenas.length - 1)];

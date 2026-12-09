@@ -1,0 +1,40 @@
+/* HUD de recrutamento (luta do chefe) e bloco do resultado. Moldura de pixel preta, cor do luar. */
+.rh { position: absolute; right: max(12px, env(safe-area-inset-right, 0px)); top: 96px; z-index: 6; width: min(300px, calc(100vw - 24px)); display: grid; gap: 6px; padding: 8px 10px;
+  color: #fff; background: rgba(14, 6, 26, .88); border: 3px solid #000; box-shadow: inset 0 0 0 2px #6b4fa0, 4px 4px 0 #000; pointer-events: none; font-family: var(--f-pix) }
+.rh[hidden] { display: none } /* o display:grid acima anulava o hidden: caixa vazia em toda arena */
+.rh-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center }
+.rh-top img { image-rendering: pixelated; background: rgba(255, 210, 63, .12); border: 2px solid #000 }
+.rh-id { display: grid; gap: 2px; min-width: 0 }
+.rh-id small { font-size: 11px; color: #ffd23f; text-transform: uppercase; letter-spacing: .06em }
+.rh-id b { font-size: 15px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.rh-vida { display: block; height: 8px; background: #2a0a14; border: 2px solid #000 }
+.rh-vida i { display: block; height: 100%; background: linear-gradient(#b8f5c4 0 30%, #5fe07a 30%); transition: width .2s }
+.rh-ch { display: grid; justify-items: center; padding: 2px 8px; background: #000; border: 2px solid #ffd23f }
+.rh-ch small { font-size: 10px; color: #c8b6e6; text-transform: uppercase }
+.rh-ch b { font-family: var(--f-display); font-weight: 400; font-size: 24px; line-height: 1; color: #ffd23f }
+.rh-ch.ok { border-color: #5fe07a } .rh-ch.ok b { color: #5fe07a }
+.rh-fs { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px }
+.rh-f { display: grid; grid-template-columns: minmax(0, 1fr) 56px 44px; gap: 6px; align-items: center; font-size: 12px; color: #d6cbe8 }
+.rh-f i { display: block; height: 6px; background: linear-gradient(90deg, #ffd23f var(--v), #2a2038 var(--v)); border: 1px solid #000 }
+.rh-f b { font-weight: 400; text-align: right; color: #ffd23f; grid-column: 3 }
+.rh-f.neg b { color: #ff5a6e }
+.rh-f.pity b { color: #3ed4ff }
+.rh-pity { font-size: 11px; color: #3ed4ff }
+
+.rh-res { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start; padding: 12px; border: 3px solid #000; background: linear-gradient(110deg, rgba(255, 210, 63, .14), #170818 60%); box-shadow: inset 0 0 0 2px #6b5a20 }
+.rh-res.bad { background: linear-gradient(110deg, rgba(255, 46, 77, .14), #170818 60%); box-shadow: inset 0 0 0 2px #4a1a3a }
+.rh-res-por img { image-rendering: pixelated; filter: drop-shadow(3px 3px 0 #000) }
+.rh-res-tx { display: grid; gap: 6px; min-width: 0 }
+.rh-res-nome { font-family: var(--f-display); font-weight: 400; font-size: 22px; color: #ffd23f; text-shadow: 2px 2px 0 #000 }
+.rh-res.bad .rh-res-nome { color: #ff8a9a }
+.rh-roll { position: relative; height: 18px; margin-bottom: 18px; background: #2a0a14; border: 3px solid #000 }
+.rh-roll-ch { position: absolute; left: 0; top: 0; bottom: 0; width: var(--ch); background: linear-gradient(#b8f5c4 0 30%, #5fe07a 30% 70%, #2f9a4a 70%) }
+.rh-roll-pt { position: absolute; top: -6px; bottom: -6px; left: var(--rl); width: 4px; margin-left: -2px; background: #fff; box-shadow: 0 0 0 2px #000; animation: rhRoll 1.1s cubic-bezier(.2, .9, .3, 1) both }
+@keyframes rhRoll { 0% { left: 0 } 60% { left: 100% } 100% { left: var(--rl) } }
+.rh-roll small { position: absolute; left: 0; top: 100%; margin-top: 4px; font-family: var(--f-pix); font-size: 12px; color: #d6cbe8; white-space: nowrap }
+.rh-res .rh-f { font-size: 13px }
+@media (max-width: 760px) {
+  .rh { top: auto; bottom: 120px; width: min(260px, calc(100vw - 24px)) }
+  .rh-res { grid-template-columns: minmax(0, 1fr) }
+}
+@media (prefers-reduced-motion: reduce) { .rh-roll-pt { animation: none } }

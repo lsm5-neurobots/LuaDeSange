@@ -4,101 +4,112 @@ rules_version = '2';
 // ===============================================================
 //
 // Collection: users
-// Document ID: Firebase Auth uid (anonymous)
-// Fields: the game save (GameState). Economy fields (res, loot, luaAtacada,
-//   expedicao, dia, heroLv) are written only by the Admin SDK in Cloud
-//   Functions. The client must not create, update, or delete this document.
-//   It may contain the player's shelter, so only the owner may read it.
-//   No email or phone is stored.
+// Document ID: Firebase Auth uid (e-mail/password or Google)
+// Fields: the game save (SaveV4, jogo/src/game/state.ts): elenco (per-character
+//   progress keyed by CharId), lider/parceiro (CharId), pets, res, items, map
+//   progress and an optional transitional `legado` map. Written by the owner's
+//   own client. Only the owner may read or write it. No email or phone is stored.
+//   `energia` {v, t, rd, rn} (jogo/src/game/energia.ts) is the one time-based
+//   field: `t` is written as serverTimestamp() and these rules check, against
+//   request.time, that `v` never exceeds what elapsed time + daily paid-with-coins
+//   refills + one refund per finished expedition explain. Moving the device clock
+//   forward gives nothing. Coins and progress are still trusted to the client.
+//   `relogio` (timestamp) is written with merge by the client to measure the
+//   server clock offset.
 //
-// Collection: world
-// Document ID: clock
-// Fields:
-//   - agora: number (server epoch ms)
-//   - janela: int (floor(agora / 8 hours))
-//   - inicio: number (window start, epoch ms)
-//   - fim: number (window end, epoch ms)
-// Public read is explicit: every player sees the same moon countdown.
-// Client write is false. Only the Admin SDK updates it.
+// Every other path is closed. There is no client query with where/orderBy/limit.
 //
-// There is no client query with where/orderBy/limit. Reads are get by id.
-//
-// ===============================================================
-// Helper Functions
 // ===============================================================
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isAuthenticated() {
-      return request.auth != null;
-    }
-
     function isOwner(userId) {
-      return isAuthenticated() && request.auth.uid == userId;
+      return request.auth != null && request.auth.uid == userId;
     }
 
-    function isDocOwner() {
-      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    // Shape check of the save v4 (elenco): required header, CharId keys only, bounded size, sane counters.
+    // Old shapes (v3 with recs/armas/equip at the top level) are rejected.
+    function charIds() {
+      return ['heroi', 'kaua', 'graca', 'damiao', 'dandara', 'socorro', 'cida', 'biu', 'tonho', 'chico'];
     }
-
-    function uidUnchanged() {
-      return !('uid' in request.resource.data) || request.resource.data.uid == request.auth.uid;
-    }
-
-    function uidNotModified() {
-      return !('uid' in request.resource.data) || request.resource.data.uid == resource.data.uid;
-    }
-
-    function hasRequiredFields(fields) {
-      return request.resource.data.keys().hasAll(fields);
-    }
-
-    function hasOnlyAllowedFields(fields) {
-      return request.resource.data.keys().hasOnly(fields);
-    }
-
-    function validStringLength(field, minLen, maxLen) {
-      return request.resource.data[field] is string
-        && request.resource.data[field].size() >= minLen
-        && request.resource.data[field].size() <= maxLen;
-    }
-
-    // Clock document the function is allowed to describe. Client writes stay closed
-    // because every allow below is AND false.
-    function isValidClock(data) {
-      return data.keys().hasOnly(['agora', 'janela', 'inicio', 'fim'])
-        && data.agora is number
-        && data.janela is number
-        && data.inicio is number
-        && data.fim is number
-        && data.agora >= 0
-        && data.janela >= 0
-        && data.inicio >= 0
-        && data.fim > data.inicio
-        && data.fim - data.inicio <= 28800000;
-    }
-
-    // Save shape is enforced in the Function (Admin SDK), not by a client write.
     function isValidUserSave(data) {
       return data.keys().size() < 80
-        && data.v is number
+        && data.keys().hasAll(['v', 'criadoEm', 'elenco', 'lider', 'pets'])
+        && !data.keys().hasAny(['recs', 'armas', 'equip', 'heroLv', 'heroXp', 'golpes'])
+        && data.v is int && data.v >= 4 && data.v < 100
+        && (!('res' in data) || (data.res is map && data.res.keys().hasOnly(['fichas', 'fragmento_lunar'])
+            && (!('fichas' in data.res) || (data.res.fichas is number && data.res.fichas >= 0))
+            && (!('fragmento_lunar' in data.res) || (data.res.fragmento_lunar is number && data.res.fragmento_lunar >= 0))))
         && data.criadoEm is number
-        && (!('rev' in data) || data.rev is number);
+        && (!('rev' in data) || data.rev is int)
+        && data.elenco is map && data.elenco.keys().hasOnly(charIds()) && data.elenco.size() >= 1
+        && data.lider is string && data.lider in charIds()
+        && (!('parceiro' in data) || data.parceiro == null || (data.parceiro is string && data.parceiro in charIds()))
+        && (!('inicial' in data) || (data.inicial is string && data.inicial in charIds()))
+        && data.pets is list && data.pets.size() <= 100
+        && (!('recrutaPity' in data) || data.recrutaPity is map)
+        && (!('desafios' in data) || (data.desafios is map && data.desafios.size() <= 40))
+        && (!('secretas' in data) || (data.secretas is map && data.secretas.size() <= 40))
+        && (!('legado' in data) || (data.legado is map
+            && (!('armas' in data.legado) || (data.legado.armas is list && data.legado.armas.size() <= 300))))
+        && (!('log' in data) || (data.log is list && data.log.size() <= 60))
+        && (!('relogio' in data) || data.relogio is timestamp);
+    }
+
+    // ---------- energia (números espelhados de jogo/src/data/balance.ts, bloco ENERGIA) ----------
+    function eMax() { return 40; }            // ENERGIA_MAX
+    function eRegenS() { return 900; }        // ENERGIA_REGEN_MIN × 60
+    function eTeto() { return 80; }           // ENERGIA_TETO
+    function eBonusInicial() { return 20; }   // ENERGIA_BONUS_INICIAL
+    function eRecargaPts() { return 15; }     // ENERGIA_RECARGA_PONTOS
+    function eRecargaLimite() { return 3; }   // ENERGIA_RECARGA_LIMITE
+    function eCustoMax() { return 36; }       // maior ENERGIA_CUSTO (devolução no fim da expedição)
+    function eFolgaS() { return 120; }        // ENERGIA_FOLGA_S
+
+    // v: energia no instante t · rd: dia local da última recarga · rn: recargas nesse dia
+    function energiaForma(e) {
+      return e is map && e.keys().hasAll(['v', 't', 'rd', 'rn']) && e.keys().hasOnly(['v', 't', 'rd', 'rn'])
+        && e.v is number && e.v >= 0 && e.v <= eTeto()
+        && e.rd is int && e.rd >= 0 && e.rd <= request.time.toMillis() / 86400000 + 1
+        && e.rn is int && e.rn >= 0 && e.rn <= eRecargaLimite();
+    }
+    function temEnergia(d) {
+      return d != null && 'energia' in d && energiaForma(d.energia) && d.energia.t is timestamp;
+    }
+    function fechouExpedicao(novo, antigo) {
+      return 'expedicoes' in novo && 'expedicoes' in antigo && novo.expedicoes == antigo.expedicoes + 1;
+    }
+    // Teto pelo tempo: o que havia + regeneração desde o último t (até o máximo; acima do máximo não regenera)
+    // + recargas novas do dia + uma devolução se a escrita fecha uma expedição.
+    function energiaNoTempo(e, a, fechou) {
+      let seg = (request.time - a.t).seconds();
+      let soma = float(a.v) + float(seg + eFolgaS()) / float(eRegenS());
+      let regen = float(a.v) >= float(eMax()) ? float(a.v) : (soma > float(eMax()) ? float(eMax()) : soma);
+      let novas = e.rd == a.rd ? e.rn - a.rn : e.rn;
+      let extra = float(novas * eRecargaPts() + (fechou ? eCustoMax() : 0));
+      return e.rd >= a.rd && novas >= 0 && float(e.v) <= regen + extra + 0.000001;
+    }
+    function energiaOk(novo, antigo) {
+      return energiaForma(novo.energia)
+        && ((temEnergia(antigo) && novo.energia == antigo.energia)
+          || (novo.energia.t == request.time
+            && (temEnergia(antigo)
+              ? energiaNoTempo(novo.energia, antigo.energia, fechouExpedicao(novo, antigo))
+              : float(novo.energia.v) <= float(eMax() + eBonusInicial() + novo.energia.rn * eRecargaPts()))));
+    }
+    // Save antigo sem energia pode continuar sem; depois que a energia existe, não pode sumir (sumir = barra nova).
+    function energiaValida(novo, antigo) {
+      return 'energia' in novo ? energiaOk(novo, antigo) : !(antigo != null && 'energia' in antigo);
     }
 
     match /users/{userId} {
-      allow read: if isOwner(userId);
-      allow create: if isValidUserSave(request.resource.data) && uidUnchanged() && false;
-      allow update: if isValidUserSave(request.resource.data) && uidNotModified() && false;
-      allow delete: if false;
-    }
-
-    match /world/{docId} {
-      allow get: if docId == 'clock';
+      allow get: if isOwner(userId);
       allow list: if false;
-      allow create: if docId == 'clock' && isValidClock(request.resource.data) && false;
-      allow update: if docId == 'clock' && isValidClock(request.resource.data) && false;
-      allow delete: if false;
+      allow create: if isOwner(userId) && isValidUserSave(request.resource.data)
+        && energiaValida(request.resource.data, null);
+      allow update: if isOwner(userId) && isValidUserSave(request.resource.data)
+        && energiaValida(request.resource.data, resource.data);
+      allow delete: if isOwner(userId);
     }
 
     match /{document=**} {

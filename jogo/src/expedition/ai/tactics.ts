@@ -11,6 +11,7 @@ import { clampY } from '../world';
 /** quantos zumbis comuns podem estar colados no mesmo alvo ao mesmo tempo */
 const tokens = (w: World) => (w.mode === 'lua' ? 3 : 2);
 
+const LANES = [0, -15, 15, -27, 27, -8, 8];
 interface Slot { engage: boolean; side: 1 | -1; lane: number; ring: number }
 
 /** Calcula o lugar do zumbi em volta do alvo (barato: n pequeno, ~10 zumbis). */
@@ -25,8 +26,8 @@ export function slotFor(w: World, z: Zombie, V: Fighter): Slot {
     z.tSide = i === 0 ? own : ((i % 2 === 1 ? -firstSide : firstSide) as 1 | -1);
     z.tSideT = 2.5 + (z.uid % 5) * 0.4;
   }
-  const lanes = [0, -12, 12, -20, 20];
-  return { engage: i < tokens(w), side: z.tSide as 1 | -1, lane: lanes[Math.floor(i / 2) % lanes.length], ring: 62 + Math.floor(i / 2) * 16 };
+  // anéis em volta do alvo com faixas de profundidade bem separadas (crítica item 8: horda virava um bloco de clones)
+  return { engage: i < tokens(w), side: z.tSide as 1 | -1, lane: LANES[Math.floor(i / 2) % LANES.length], ring: 62 + Math.floor(i / 2) * 18 + (z.uid % 3) * 5 };
 }
 
 /**
@@ -47,6 +48,12 @@ export function tacticalChase(w: World, z: Zombie, V: Fighter, dt: number, spd: 
     const sway = Math.sin(w.clock * 0.9 + z.uid * 1.7);
     tx = V.x + s.side * (s.ring + sway * 8); ty = V.y + s.lane + Math.sin(w.clock * 0.5 + z.uid) * 6; sp = spd * 0.75;
   }
+  // nada de lutar fora da tela: lugar além da borda → troca de lado (encostado) ou fica no anel dentro da tela
+  const L0 = w.cam + 24, L1 = w.cam + w.W - 24;
+  if (tx < L0 || tx > L1) {
+    if (z.backT <= 0) { const alt = 2 * V.x - tx; if (alt >= L0 && alt <= L1) { tx = alt; z.tSide = -s.side as 1 | -1; z.tSideT = 2; } } // espelha pro outro lado do alvo
+    tx = Math.max(L0, Math.min(L1, tx));
+  }
   // contorna o alvo em vez de atravessar: se o lugar é do outro lado, desvia pela profundidade
   const crossing = Math.sign(z.x - V.x) !== Math.sign(tx - V.x) && Math.abs(z.x - V.x) < 48;
   if (crossing) ty = V.y + (z.y <= V.y ? -22 : 22);
@@ -55,11 +62,11 @@ export function tacticalChase(w: World, z: Zombie, V: Fighter, dt: number, spd: 
   for (const o of w.zs) {
     if (o === z || o.dead || o.down) continue;
     const ddx = z.x - o.x, ddy = z.y - o.y;
-    if (Math.abs(ddx) < 16 && Math.abs(ddy) < 7) { px += (Math.sign(ddx) || (z.uid > o.uid ? 1 : -1)) * (16 - Math.abs(ddx)); py += (Math.sign(ddy) || (z.uid % 2 ? 1 : -1)) * (7 - Math.abs(ddy)); }
+    if (Math.abs(ddx) < 22 && Math.abs(ddy) < 10) { px += (Math.sign(ddx) || (z.uid > o.uid ? 1 : -1)) * (22 - Math.abs(ddx)); py += (Math.sign(ddy) || (z.uid % 2 ? 1 : -1)) * (10 - Math.abs(ddy)); }
   }
   const dx = tx - z.x, dy = ty - z.y;
-  const mx = Math.sign(dx) * Math.min(Math.abs(dx), sp * dt) + px * dt * 3;
-  const my = Math.sign(dy) * Math.min(Math.abs(dy), sp * 0.6 * dt) + py * dt * 3;
+  const mx = Math.sign(dx) * Math.min(Math.abs(dx), sp * dt) + px * dt * 3.5;
+  const my = Math.sign(dy) * Math.min(Math.abs(dy), sp * 0.6 * dt) + py * dt * 4;
   z.x += mx; z.y = clampY(z.y + my);
   // olha pro alvo (recuando também), anda ou fica parado balançando
   z.face = (Math.sign(V.x - z.x) || z.face) as 1 | -1;

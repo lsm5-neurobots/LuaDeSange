@@ -69,14 +69,14 @@ export function checkLembrancas(s: GameState, r: ExpeditionResult): LembrancaDef
   const novas = LEMBRANCAS.filter((l) => !s.lembrancas[l.id] && cumpriu(s, l, r));
   for (const l of novas) {
     s.lembrancas[l.id] = s.dia;
-    addLog(s, `Lembrança encontrada: <b>${l.nome}</b> (${MAPS[l.mapa]?.nome ?? l.mapa}). Já está na prateleira do abrigo.`);
+    addLog(s, `Lembrança encontrada: <b>${l.nome}</b> (${MAPS[l.mapa]?.nome ?? l.mapa}). O bônus já vale nas próximas expedições.`);
   }
   return novas;
 }
 
 /** Soma os bônus das lembranças guardadas. */
 export function lembrancaBonus(s: GameState): Record<BonusKey, number> {
-  const b: Record<BonusKey, number> = { vida: 0, dano: 0, esquiva: 0, loot: 0, cura: 0, chaves: 0 };
+  const b: Record<BonusKey, number> = { vida: 0, dano: 0, esquiva: 0, loot: 0, cura: 0, dica: 0 };
   for (const id of Object.keys(s.lembrancas ?? {})) {
     const l = LEMBRANCA[id];
     if (l) for (const [k, v] of Object.entries(l.bonus) as [BonusKey, number][]) b[k] += v;
@@ -85,5 +85,5 @@ export function lembrancaBonus(s: GameState): Record<BonusKey, number> {
 }
 export function applyLembrancaBonus(s: GameState, bonus: ExpeditionConfig['bonus']): void {
   const b = lembrancaBonus(s);
-  bonus.vida += b.vida; bonus.dano += b.dano; bonus.esquiva += b.esquiva; bonus.loot += b.loot; bonus.cura += b.cura; bonus.chaves += b.chaves;
+  bonus.vida += b.vida; bonus.dano += b.dano; bonus.esquiva += b.esquiva; bonus.loot += b.loot; bonus.cura += b.cura; bonus.dica += b.dica;
 }

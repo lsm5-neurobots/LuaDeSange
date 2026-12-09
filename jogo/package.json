@@ -7,10 +7,13 @@
     "art": "node tools/build-art.mjs",
     "art:extract": "node tools/extract-art.mjs",
     "dev": "vite",
+    "dev:local": "vite --mode offline --port 5174 --strictPort",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "pureza": "node tools/checarPureza.mjs",
+    "build:teste": "tsc --noEmit && vite build --mode teste --outDir dist-teste"
   },
   "devDependencies": {
     "typescript": "5.6.3",

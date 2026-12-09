@@ -5,10 +5,10 @@ import {
   CHANCE_MIN, CHANCE_MAX, T_BOM, T_RUIM,
 } from '../src/game/encounters';
 import { migrate } from '../src/game/state';
-import { buildExpedition } from '../src/game/team';
+import { buildExpeditionCom } from '../src/game/team';
 import { MAPS } from '../src/data/maps';
 import { makeRng } from '../src/core/rng';
-import { fresh, setStruct } from './helpers';
+import { fresh } from './helpers';
 
 const MZ = MAPS.marco_zero;
 
@@ -26,7 +26,7 @@ describe('notas E..S', () => {
     expect(s.missoes).toEqual({ ok: 0, falhou: 0 });
   });
   it('nota do pet escala o bônus na expedição', () => {
-    const mk = (nota: 'E' | 'S') => { const s = fresh(); s.hero = { nome: 'H' }; s.expedicoes = 5; s.pets.push({ id: 'p', tipo: 'cachorro', variante: '', nome: 'C', nota }); return buildExpedition(s, ['hero'], 'p'); };
+    const mk = (nota: 'E' | 'S') => { const s = fresh(); s.hero = { nome: 'H' }; s.expedicoes = 5; s.pets.push({ id: 'p', tipo: 'cachorro', variante: '', nome: 'C', nota }); return buildExpeditionCom(s, ['hero'], 'p'); };
     expect(mk('S').bonus.dano).toBeCloseTo(1.2);
     expect(mk('E').bonus.dano).toBeCloseTo(1.05);
   });
@@ -47,21 +47,15 @@ describe('planejamento dos encontros', () => {
     const s = fresh(); s.expedicoes = 1;
     expect(planEncounters(s, MZ, { lua: false, rand: makeRng(3) })[0].kind).toBe('pet');
   });
-  it('depois, só com chance; repetidos podem aparecer; sem cama nem vaga no alojamento só pet', () => {
+  it('depois, só com chance; repetidos podem aparecer; recruta sempre pode (sem limite de vagas)', () => {
     const s = fresh(); s.expedicoes = 5;
     expect(planEncounters(s, MZ, { lua: false, rand: () => 0.999 })).toHaveLength(0);
     s.pets = (['cachorro', 'gato', 'capivara', 'jabuti', 'papagaio', 'sagui'] as const).map((t, i) => ({ id: 'p' + i, tipo: t, variante: '', nome: t }));
-    // pets repetidos podem aparecer (alimentam a fusão)
+    // pets repetidos podem aparecer
     expect(planEncounters(s, MZ, { lua: false, rand: () => 0.01 })[0].kind).toBe('pet');
-    // sem cama, mas com vaga no alojamento: recruta pode aparecer
+    // muitos recrutas na equipe: recruta continua podendo aparecer
+    s.recs = Array.from({ length: 20 }, (_, i) => ({ id: 'a' + i, tipo: 'vigia' as const, skin: 'media', nome: 'X' + i, lv: 1, xp: 0, nota: 'E' as const }));
     let rec = 0;
-    for (let seed = 1; seed <= 40; seed++) if (planEncounters(s, MZ, { lua: false, rand: makeRng(seed) })[0]?.kind === 'rec') rec++;
-    expect(rec).toBeGreaterThan(0);
-    // alojamento lotado (tipos variados, nenhum fecha fusão): só pet
-    s.alojamento = Array.from({ length: 6 }, (_, i) => ({ id: 'a' + i, tipo: (['vigia', 'serralheiro', 'pedreira', 'lenhador', 'catadora', 'agricultor'] as const)[i], skin: 'media', nome: 'X', lv: 1, xp: 0, nota: 'E' as const }));
-    for (let seed = 1; seed <= 40; seed++) expect(planEncounters(s, MZ, { lua: false, rand: makeRng(seed) })[0]?.kind ?? 'pet').toBe('pet');
-    setStruct(s, 'barraca', 1);
-    rec = 0;
     for (let seed = 1; seed <= 40; seed++) if (planEncounters(s, MZ, { lua: false, rand: makeRng(seed) })[0]?.kind === 'rec') rec++;
     expect(rec).toBeGreaterThan(0);
   });

@@ -1,17 +1,9 @@
 import { newGame, type GameState } from '../src/game/state';
-import { STRUCTS, type StructId } from '../src/data/structures';
 import type { ExpeditionResult } from '../src/expedition/types';
 
-/** Save novo SEM a Barraca inicial (os testes de mecânica partem de 0 camas; newGame real começa com Barraca nv1). */
+/** Save novo (v3: fichas + fragmento lunar; começa com RES_INICIAL). */
 export function fresh(): GameState {
-  const s = newGame(1_000);
-  delete s.estruturas.barraca;
-  return s;
-}
-
-/** Coloca uma estrutura pronta no nível dado, com HP cheio. */
-export function setStruct(s: GameState, id: StructId, nv: number, extra: { hp?: number; danificada?: boolean } = {}): void {
-  s.estruturas[id] = { nv, hp: extra.hp ?? STRUCTS[id].hp?.(nv) ?? 0, danificada: extra.danificada ?? false };
+  return newGame(1_000);
 }
 
 export function rich(s: GameState): GameState {
@@ -22,7 +14,7 @@ export function rich(s: GameState): GameState {
 export function result(over: Partial<ExpeditionResult> = {}): ExpeditionResult {
   return {
     mapId: 'marco_zero', sucesso: true, areaAlcancada: 3, totalAreas: 12, arenasLimpas: 3, totalArenas: 12,
-    abates: 10, abatesPorTipo: { errante: 10 }, loot: { madeira: 5, sucata: 5 }, projetos: [],
+    abates: 10, abatesPorTipo: { errante: 10 }, loot: { fichas: 10 }, projetos: [],
     miniBoss: false, chefe: false, lua: false, duracao: 100, teamIds: ['hero'], ...over,
   };
 }

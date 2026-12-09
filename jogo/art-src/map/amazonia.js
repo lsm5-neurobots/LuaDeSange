@@ -1348,3 +1348,84 @@ function build(){
 const TINT={manha:'rgba(255,226,180,.05)',tarde:'rgba(255,240,200,.04)',anoitecer:'rgba(140,40,110,.16)',noite:'rgba(14,24,64,.16)',lua:'rgba(120,10,26,.4)'};
 return {TINT,setLight,light:()=>LIGHT,build,mid,midTiles,drawMid,idle:ms=>{ engineIdle=true; return idle(ms); },warm,drawFG,FGI,drawSky,drawLights,AREAS,AID,WINDOWS,LAMPS,BULBS,W,H,BASE,WORLD,OUT,RS,TILE};
 })();
+
+/* =====================================================================
+   GIMMICKS 'amazonia_canoa' e 'amazonia_lama' (src/expedition/gimmicks/amazonia_canoa.ts · amazonia_lama.ts)
+   AMAZONIA.GIM.frame(kind, fi, opts) · 1 un. = 0,5 px lógico.
+   amz_agua (rio ladrilhável, 3 quadros) · amz_balsa (piso da balsa sobre duas canoas) · amz_balsa_frente (casco da canoa do lado de cá)
+   amz_canoa (canoa dos zumbis, 2 quadros) · amz_tronco (tronco boiando, 2 quadros) · amz_respingo (água espirrando, 4 quadros)
+   amz_lama (poça de lama com bolhas, 4 quadros) · amz_atolado (lama subindo em quem atola, 4 quadros)
+   ===================================================================== */
+AMAZONIA.GIM=(function(){
+  const {L,rng,tones}=GIMKIT, OL='#0f1a14', TAU=Math.PI*2;
+  const AG=['#7ab8a0','#3e7a64','#285a4c','#18382e'], MAD=tones('#9a6a3e'), MADC=tones('#6e4a2e'), CAS=tones('#5a3c26'), AZ=tones('#2e6ab8'), VM=tones('#c8382a'), BR=tones('#ece6d6');
+  const LAM=tones('#6e4c2c'), MUS=tones('#5a7a3a'), ESP=['#f4f8f0','#a8d8d0','#5aa0a0'];
+  const wrap=(W,x,f)=>{ f(x); if(x<40) f(x+W); if(x>W-40) f(x-W); };
+  const K={
+    amz_agua(fi){ const W=200,H=170, A=[], R=rng(5);
+      A.push(L(AG[2],P=>P.rect(0,0,W,H)),L(AG[3],P=>{ for(let y=10;y<H;y+=26) P.rect(0,y,W,9); },{ol:false}));
+      const rip=[]; for(let i=0;i<34;i++) rip.push({x:R()*W,y:4+R()*(H-8),l:8+R()*22,k:R()});
+      A.push(L(AG[1],P=>rip.forEach(r=>wrap(W,(r.x+fi*6)%W,x=>P.ell(x,r.y,r.l,1.6))),{ol:false}));
+      A.push(L(AG[0],P=>rip.forEach(r=>r.k<.45&&wrap(W,(r.x+fi*6+4)%W,x=>P.ell(x,r.y-1,r.l*.4,.8))),{ol:false}));
+      A.push(L('#c8c0a0',P=>{ for(let i=0;i<10;i++){ const x=(R()*W+fi*9)%W, y=R()*H; wrap(W,x,xx=>P.rect(xx,y,3+R()*4,1)); } },{a:.55,ol:false}));
+      return {W,H,ax:0,ay:0,ground:false,ol:null,L:A}; },
+    amz_balsa(fi){ const W=600,H=136, A=[], R=rng(17);
+      // canoa de lá (borda do casco aparecendo atrás das tábuas)
+      A.push(L(CAS[2],P=>P.poly([[0,14],[20,2],[W-20,2],[W,14],[W,20],[0,20]])),L(CAS[1],P=>P.rect(16,4,W-32,4),{ol:false}),L(VM[1],P=>P.rect(24,9,W-48,3),{ol:false}));
+      // tábuas atravessadas (verticais na tela), cordas amarrando
+      A.push(L(MAD[1],P=>P.rect(8,14,W-16,H-24)));
+      A.push(L(MAD[2],P=>{ for(let x=8;x<W-8;x+=14) P.rect(x,14,1.4,H-24); },{ol:false}),L(MADC[1],P=>{ for(let x=8,i=0;x<W-8;x+=14,i++) if(i%3===1) P.rect(x+1.4,14,12.6,H-24); },{ol:false}));
+      A.push(L(MAD[0],P=>{ for(let x=8;x<W-8;x+=14) P.rect(x+2,16,1.2,H-28); },{a:.6,ol:false}),L(MAD[3],P=>{ for(let i=0;i<40;i++) P.ell(8+R()*(W-16),18+R()*(H-30),1.4,4); },{a:.5,ol:false}));
+      A.push(L(FERR(),P=>{ for(let x=12;x<W-8;x+=14){ P.rect(x+3,22,2,2); P.rect(x+3,H-20,2,2); P.rect(x+3,H/2,2,2); } },{ol:false}));
+      A.push(L('#c8a868',P=>{ for(let x=8,i=0;x<W-14;x+=14,i++) if(i%4===2){ P.rect(x-2,12,18,5); P.rect(x-2,H-14,18,5); } }),L('#8a6a38',P=>{ for(let x=8,i=0;x<W-14;x+=14,i++) if(i%4===2) for(let k=0;k<4;k++){ P.rect(x+k*4,12,1.2,5); P.rect(x+k*4,H-14,1.2,5); } },{ol:false}));
+      // pontas cortadas (é por ali que se cai no rio)
+      A.push(L(MAD[3],P=>{ P.rect(8,14,4,H-24); P.rect(W-12,14,4,H-24); },{ol:false}));
+      return {W,H,ax:0,ay:0,ground:false,ol:OL,L:A}; },
+    amz_balsa_frente(fi){ const W=600,H=44, A=[], b=fi%2;
+      A.push(L(CAS[2],P=>P.poly([[0,2],[W,2],[W-26,30],[26,30]])),L(AZ[1],P=>P.poly([[6,6],[W-6,6],[W-14,14],[14,14]]),{ol:false}),L(BR[1],P=>P.poly([[14,14],[W-14,14],[W-18,18],[18,18]]),{ol:false}),L(VM[1],P=>P.poly([[18,18],[W-18,18],[W-22,22],[22,22]]),{ol:false}));
+      A.push(L(CAS[1],P=>P.rect(0,0,W,4)),L(CAS[0],P=>P.rect(4,0,W-8,1.2),{ol:false}));
+      A.push(L(ESP[1],P=>{ for(let x=20+b*8;x<W-20;x+=26) P.ell(x,32,10,3); }),L(ESP[0],P=>{ for(let x=26+b*8;x<W-20;x+=26) P.ell(x,31,4,1.4); },{ol:false}));
+      return {W,H,ax:0,ay:0,ground:false,ol:OL,L:A}; },
+    amz_canoa(fi){ const W=270,H=84,cx=135, b=fi%2, A=[], y0=44+b;
+      const rim=[[6,y0-24],[34,y0-10],[W-34,y0-10],[W-6,y0-24]];
+      A.push(L(CAS[1],P=>P.poly([...rim,[W-26,y0+16],[26,y0+16]])));
+      A.push(L(CAS[3],P=>P.poly([[30,y0-8],[W-30,y0-8],[W-40,y0+4],[40,y0+4]]),{ol:false}),L(MAD[2],P=>{ P.rect(cx-60,y0-8,8,12); P.rect(cx+52,y0-8,8,12); P.rect(cx-4,y0-8,8,12); },{ol:false}));
+      A.push(L(CAS[0],P=>P.path([[8,y0-23],[34,y0-9],[W-34,y0-9],[W-8,y0-23]],2),{ol:false}));
+      A.push(L(AZ[1],P=>P.poly([[24,y0+2],[W-24,y0+2],[W-25,y0+7],[25,y0+7]]),{ol:false}),L(BR[1],P=>P.poly([[25,y0+7],[W-25,y0+7],[W-26,y0+10],[26,y0+10]]),{ol:false}),L(CAS[2],P=>P.poly([[26,y0+10],[W-26,y0+10],[W-27,y0+16],[27,y0+16]]),{ol:false}));
+      A.push(L(MAD[1],P=>{ P.taper(W-60,y0-14,W-20,y0+20,3,3); P.ell(W-18,y0+22,5,8,.5); }));
+      A.push(L(ESP[1],P=>{ P.ell(18-b*2,y0+16,16,4); P.ell(W-18+b*2,y0+16,16,4); for(let x=46;x<W-46;x+=32) P.ell(x+b*5,y0+18,9,2.4); }),L(ESP[0],P=>{ P.ell(14,y0+15,6,1.6); P.ell(W-14,y0+15,6,1.6); },{ol:false}));
+      return {W,H,ax:cx,ay:y0+14,ground:true,ol:OL,L:A}; },
+    amz_tronco(fi){ const W=180,H=56,cx=90, b=fi%2, A=[], R=rng(29), y0=28+b;
+      A.push(L(CAS[2],P=>{ P.rrect(14,y0-12,W-28,24,12); P.taper(50,y0-8,36,y0-26,7,4); P.taper(120,y0-6,136,y0-22,6,3); }));
+      A.push(L(CAS[1],P=>P.rrect(16,y0-11,W-34,14,7),{ol:false}),L(CAS[0],P=>{ for(let i=0;i<12;i++){ const x=24+R()*(W-56); P.rect(x,y0-9+R()*4,8+R()*10,1.2); } },{ol:false}));
+      A.push(L(MADC[0],P=>{ P.ell(W-15,y0,6,11); }),L(MAD[1],P=>{ P.ring(W-15,y0,3.6,7,1.4); P.circle(W-15,y0,1.4); },{ol:false}));
+      A.push(L(MUS[1],P=>{ for(let i=0;i<6;i++) P.ell(30+R()*(W-70),y0-10,6,2.4); },{ol:false}));
+      A.push(L(ESP[1],P=>{ P.ell(cx,y0+11,W*.46,4); }),L(AG[2],P=>P.rect(10,y0+8,W-20,10),{ol:false}),L(ESP[0],P=>{ P.ell(14+b*3,y0+6,9,3); P.ell(W-20-b*3,y0+7,7,2.4); for(let x=40;x<W-30;x+=24) P.ell(x+b*4,y0+9,6,1.4); },{ol:false}));
+      return {W,H,ax:cx,ay:y0+12,ground:true,ol:OL,L:A}; },
+    amz_respingo(fi){ const W=90,H=90,cx=45,gy=84, A=[], R=rng(61);
+      const up=[18,44,40,20][fi], sp=[10,20,30,36][fi];
+      const dr=[]; for(let k=0;k<9;k++){ const a=-Math.PI*(.15+.7*k/8), d=sp*(.6+R()*.5); dr.push([cx+Math.cos(a)*d, gy-6+Math.sin(a)*up*(.6+R()*.5), 2.6+R()*2.4*(1-fi/4)]); }
+      if(fi<3){ const col=(w0,w1,k0)=>P=>{ for(let k=0;k<5;k++){ const x=cx-12+k*6, hh=up*(.55+.45*Math.sin(k/4*Math.PI))*k0; P.taper(x,gy-2,x+(k-2)*(2+fi*2),gy-hh,w0,w1); } }; A.push(L(ESP[2],col(7,3,1)),L(ESP[1],col(4,1.6,.9),{ol:false})); }
+      A.push(L(ESP[1],P=>dr.forEach(([x,y,r])=>P.circle(x,y,r))),L(ESP[0],P=>dr.forEach(([x,y,r])=>P.circle(x-r*.3,y-r*.3,r*.45)),{ol:false}));
+      A.push(L(ESP[1],P=>P.ring(cx,gy-2,10+fi*7,3+fi*1.6,2.4,1.4)));
+      return {W,H,ax:cx,ay:gy,ground:true,ol:OL,L:A}; },
+    amz_lama(fi,o,n,RX,RY){ RX=RX||62; RY=RY||22; const W=Math.round(RX*2+12),H=Math.round(RY*2+12),cx=W/2,cy=H/2, A=[], R=rng(83), kx=RX/62, ky=RY/22;
+      const edge=[]; for(let k=0;k<24;k++){ const a=k/24*TAU, r=1+.08*Math.sin(a*3+1)+.06*Math.sin(a*5); edge.push([cx+Math.cos(a)*RX*r, cy+Math.sin(a)*RY*r]); }
+      A.push(L(LAM[2],P=>P.poly(edge)),L(LAM[1],P=>P.poly(edge.map(([x,y])=>[cx+(x-cx)*.84, cy-2+(y-cy)*.76])),{ol:false}),L(LAM[3],P=>P.poly(edge.map(([x,y])=>[cx+(x-cx)*.5+6, cy+3+(y-cy)*.45])),{a:.6,ol:false}));
+      A.push(L(LAM[0],P=>{ P.ell(cx-22*kx,cy-8*ky,12*kx,2.2); P.ell(cx+16*kx,cy-10*ky,7*kx,1.6); P.ell(cx+30*kx,cy+2*ky,5*kx,1.2); },{ol:false}));
+      const bub=[[cx-30*kx,cy+2*ky,0],[cx+8*kx,cy-4*ky,1],[cx+34*kx,cy-6*ky,2],[cx-8*kx,cy+8*ky,3],[cx+50*kx,cy+4*ky,1],[cx-50*kx,cy-2*ky,3]].slice(0,kx>1.2?6:4);
+      A.push(L(LAM[2],P=>bub.forEach(([x,y,p])=>{ const s=(fi-p+4)%4; if(s<3) P.circle(x,y-s*1.4,2+s*1.6); else P.ring(x,y,6,2.4,1.2,.8); })),L(LAM[0],P=>bub.forEach(([x,y,p])=>{ const s=(fi-p+4)%4; if(s<3) P.circle(x-1,y-s*1.4-1.2,.8+s*.5); }),{ol:false}));
+      A.push(L(MUS[2],P=>{ P.taper(cx-RX+2,cy-4,cx-RX-2,cy-14,2,.8); P.taper(cx+RX-4,cy-2,cx+RX+1,cy-12,2,.8); P.taper(cx+RX-10,cy+RY*.5,cx+RX-4,cy+RY*.5-8,1.6,.6); }));
+      return {W,H,ax:cx,ay:cy,ground:true,ol:OL,L:A}; },
+    amz_lama_larga(fi,o){ return K.amz_lama(fi,o,4,96,18); },
+    amz_atolado(fi){ const W=100,H=60,cx=50,gy=52, A=[], R=rng(97);
+      const h=[10,22,16,8][fi], wd=[24,30,34,36][fi];
+      A.push(L(LAM[2],P=>{ P.ell(cx,gy,wd,8); for(let k=0;k<7;k++){ const x=cx-wd+k*wd/3, hh=h*(.5+R()*.6); P.taper(x,gy-2,x+(R()-.5)*6,gy-hh,7,3); } }));
+      A.push(L(LAM[1],P=>{ P.ell(cx,gy-1,wd*.8,5); for(let k=0;k<7;k++){ const x=cx-wd+k*wd/3+1; P.circle(x,gy-4,2.6); } },{ol:false}),L(LAM[0],P=>{ P.ell(cx-wd*.4,gy-3,5,1.2); P.ell(cx+wd*.3,gy-4,4,1); },{ol:false}));
+      if(fi<3) A.push(L(LAM[1],P=>{ for(let k=0;k<5;k++){ const a=-Math.PI*(.1+.8*k/4); P.circle(cx+Math.cos(a)*(wd+4+fi*6),gy-6+Math.sin(a)*(h+6+fi*4),2.4-fi*.5); } }));
+      return {W,H,ax:cx,ay:gy,ground:true,ol:OL,L:A}; },
+  };
+  function FERR(){ return '#3a3438'; }
+  const N={amz_agua:3,amz_balsa:1,amz_balsa_frente:2,amz_canoa:2,amz_tronco:2,amz_respingo:4,amz_lama:4,amz_lama_larga:4,amz_atolado:4};
+  return GIMKIT.make(K,N);
+})();

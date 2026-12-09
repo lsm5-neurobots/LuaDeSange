@@ -1,48 +1,67 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import {
-  bloodMoonAt, nextBloodMoon, currentBloodMoon, bloodMoonWindows, LUA_CICLO_MS, LUA_DURACAO_MS, DIA_MUNDO_MS, CLIMA_BLOCO_MS,
+  bloodMoonAt, nextBloodMoon, currentBloodMoon, DIA_MUNDO_MS, CLIMA_BLOCO_MS, luaDeSangueEm, proximaLuaDeSangue, msAteLuaDeSangue,
+  luaDeSangueStatus, skyDia, LUA_HORA_INICIO,
   worldHour, dayPhase, phaseOfHour, skyMode, msToNextPhase, weatherAt, climaBlock, CLIMAS, fmtCountdown, fmtClock, fmtWorldHour,
-  setClockOffset, serverNow, initDebugClock, forceWeather, ambienteAt, type Clima,
+  setClockOffset, serverNow, agora, initDebugClock, forceWeather, ambienteAt, nextIsBloodMoon, msUntilBloodMoon, type Clima,
 } from '../src/game/worldClock';
 
 const D = Date.UTC(2026, 10, 8); // 08/11/2026 00:00 UTC
 const H = 3600_000, MIN = 60_000;
+/** instante na hora LOCAL (o teste vale em qualquer fuso) */
+const L = (h: number, m = 0, s = 0, ms = 0, dia = 8) => new Date(2026, 10, dia, h, m, s, ms).getTime();
 
 afterEach(() => { setClockOffset(0); forceWeather(null); });
 
-describe('janelas da Lua de Sangue (00:00 e 12:00 UTC, 30 min)', () => {
+describe('Lua de Sangue: expedição iniciada das 18:00 às 23:59 (hora local)', () => {
   it('fronteiras exatas', () => {
-    for (const h of [0, 12, 24]) {
-      const t = D + h * H;
-      expect(bloodMoonAt(t - 1)).toBe(false);
-      expect(bloodMoonAt(t)).toBe(true);
-      expect(bloodMoonAt(t + LUA_DURACAO_MS - 1)).toBe(true);
-      expect(bloodMoonAt(t + LUA_DURACAO_MS)).toBe(false);
+    expect(LUA_HORA_INICIO).toBe(18);
+    expect(luaDeSangueEm(L(17, 59, 59, 999))).toBe(false);
+    expect(luaDeSangueEm(L(17, 59))).toBe(false);
+    expect(luaDeSangueEm(L(18, 0))).toBe(true);
+    expect(luaDeSangueEm(L(21, 30))).toBe(true);
+    expect(luaDeSangueEm(L(23, 59))).toBe(true);
+    expect(luaDeSangueEm(L(23, 59, 59, 999))).toBe(true);
+    expect(luaDeSangueEm(L(0, 0, 0, 0, 9))).toBe(false);
+    expect(luaDeSangueEm(L(9, 0))).toBe(false);
+    expect(luaDeSangueEm(L(12, 15))).toBe(false); // a janela antiga (00:00/12:00 UTC) não existe mais
+    expect(bloodMoonAt).toBe(luaDeSangueEm);
+  });
+  it('proximaLuaDeSangue devolve a de hoje (atual ou próxima) e a de amanhã depois da meia-noite', () => {
+    expect(proximaLuaDeSangue(L(10, 0))).toEqual({ inicio: L(18, 0), fim: L(0, 0, 0, 0, 9) });
+    expect(proximaLuaDeSangue(L(19, 0))).toEqual({ inicio: L(18, 0), fim: L(0, 0, 0, 0, 9) });
+    expect(proximaLuaDeSangue(L(0, 0, 0, 0, 9))).toEqual({ inicio: L(18, 0, 0, 0, 9), fim: L(0, 0, 0, 0, 10) });
+    expect(nextBloodMoon(L(10, 0))).toEqual(proximaLuaDeSangue(L(10, 0)));
+    expect(currentBloodMoon(L(17, 0))).toBeNull();
+    expect(currentBloodMoon(L(18, 1))).toEqual({ inicio: L(18, 0), fim: L(0, 0, 0, 0, 9) });
+  });
+  it('contagem e status pra UI', () => {
+    expect(msAteLuaDeSangue(L(15, 50))).toBe(2 * H + 10 * MIN);
+    expect(msAteLuaDeSangue(L(18, 0))).toBe(0);
+    expect(msUntilBloodMoon(L(17, 0))).toBe(H);
+    expect(nextIsBloodMoon(undefined, L(18, 0))).toBe(true);
+    expect(nextIsBloodMoon(undefined, L(17, 59))).toBe(false);
+    const a = luaDeSangueStatus(L(15, 50));
+    expect(a).toMatchObject({ ativa: false, faltaMs: 2 * H + 10 * MIN });
+    expect(a.texto).toBe('Lua de Sangue às 18h · faltam 2h10');
+    const b = luaDeSangueStatus(L(22, 0));
+    expect(b).toMatchObject({ ativa: true, faltaMs: 2 * H });
+    expect(b.texto).toContain('LUA DE SANGUE ATIVA');
+    expect(serverNow).toBe(agora); // nome antigo = relógio local
+  });
+  it('céu: Hub/título pintam lua das 18h à 0h; o céu da expedição (skyDia/ambiente) nunca vira lua sozinho', () => {
+    expect(skyMode(L(19, 0))).toBe('lua');
+    expect(skyMode(L(10, 0))).not.toBe('lua');
+    for (let t = L(18, 0); t < L(23, 59); t += 7 * MIN) {
+      expect(skyDia(t)).not.toBe('lua');
+      expect(ambienteAt(t, 'olinda').ceu).not.toBe('lua');
+      expect(ambienteAt(t, 'olinda').lua).not.toBeNull();
     }
-    expect(bloodMoonAt(D + 4 * H)).toBe(false);
-    expect(bloodMoonAt(D + 8 * H)).toBe(false); // 08:00 e 16:00 não têm mais lua
-    expect(bloodMoonAt(D + 16 * H)).toBe(false);
-    expect(bloodMoonAt(D + 23 * H + 59 * MIN)).toBe(false);
-  });
-  it('nextBloodMoon devolve a atual ou a próxima', () => {
-    expect(nextBloodMoon(D + 10 * MIN)).toEqual({ inicio: D, fim: D + 30 * MIN });
-    expect(nextBloodMoon(D + 30 * MIN)).toEqual({ inicio: D + 12 * H, fim: D + 12 * H + 30 * MIN });
-    expect(nextBloodMoon(D + 12 * H - 1)).toEqual({ inicio: D + 12 * H, fim: D + 12 * H + 30 * MIN });
-    expect(currentBloodMoon(D + 9 * H)).toBeNull();
-    expect(currentBloodMoon(D + 12 * H + 1)).toEqual({ inicio: D + 12 * H, fim: D + 12 * H + 30 * MIN });
-  });
-  it('bloodMoonWindows lista as que começam no intervalo [desde, ate)', () => {
-    expect(bloodMoonWindows(D, D + 24 * H).map((j) => (j.inicio - D) / H)).toEqual([0, 12]);
-    expect(bloodMoonWindows(D + 1, D + 12 * H)).toEqual([]);
-    expect(bloodMoonWindows(D + 1, D + 12 * H + 1)).toHaveLength(1);
-    expect(bloodMoonWindows(D - 24 * H, D)).toHaveLength(2);
-    for (const j of bloodMoonWindows(D, D + 72 * H)) { expect(j.fim - j.inicio).toBe(LUA_DURACAO_MS); expect(j.inicio % LUA_CICLO_MS).toBe(0); }
   });
 });
 
 describe('hora e fase do dia (1 dia do mundo = 24 min reais)', () => {
-  it('a Lua de Sangue nasce à meia-noite do mundo', () => {
-    expect(LUA_CICLO_MS % DIA_MUNDO_MS).toBe(0);
+  it('1 min real = 1 h do mundo', () => {
     expect(worldHour(D + 12 * H)).toBe(0);
     expect(worldHour(D + MIN)).toBeCloseTo(1); // 1 min real = 1 h do mundo
     expect(worldHour(D + 12 * MIN)).toBeCloseTo(12);
@@ -58,13 +77,12 @@ describe('hora e fase do dia (1 dia do mundo = 24 min reais)', () => {
     expect(phaseOfHour(19.5)).toBe('noite');
     expect(dayPhase(D + 2 * H + 9 * MIN)).toBe('manha'); // fora da janela: 09h do mundo
   });
-  it('céu: Lua de Sangue manda por cima; madrugada usa o céu da noite', () => {
-    expect(skyMode(D + 5 * MIN)).toBe('lua');
-    expect(skyMode(D + 2 * H + 2 * MIN)).toBe('noite'); // 02h
-    expect(skyMode(D + 2 * H + 8 * MIN)).toBe('manha');
-    expect(skyMode(D + 2 * H + 14 * MIN)).toBe('tarde');
-    expect(skyMode(D + 2 * H + 18 * MIN)).toBe('anoitecer');
-    expect(skyMode(D + 2 * H + 21 * MIN)).toBe('noite');
+  it('céu do dia: madrugada usa o céu da noite', () => {
+    expect(skyDia(D + 2 * H + 2 * MIN)).toBe('noite'); // 02h
+    expect(skyDia(D + 2 * H + 8 * MIN)).toBe('manha');
+    expect(skyDia(D + 2 * H + 14 * MIN)).toBe('tarde');
+    expect(skyDia(D + 2 * H + 18 * MIN)).toBe('anoitecer');
+    expect(skyDia(D + 2 * H + 21 * MIN)).toBe('noite');
   });
   it('msToNextPhase aponta a próxima troca', () => {
     const t = D + 2 * H + 10 * MIN; // 10h → tarde às 12h = 2 min reais
@@ -108,12 +126,28 @@ describe('relógio do servidor e debug', () => {
     setClockOffset(5 * H);
     expect(Math.abs(serverNow() - (Date.now() + 5 * H))).toBeLessThan(50);
     setClockOffset(0);
-    initDebugClock('?relogio=' + (D + 12 * H + 18 * MIN + 42_000));
-    expect(bloodMoonAt(serverNow())).toBe(true);
+    initDebugClock('?relogio=' + L(19, 18, 42));
+    expect(luaDeSangueEm(serverNow())).toBe(true);
     setClockOffset(0);
-    initDebugClock('?hora=14');
+    initDebugClock('?relogio=2026-11-08T17:30:00'); // ISO sem fuso = hora local
+    expect(luaDeSangueEm(serverNow())).toBe(false);
+    setClockOffset(0);
+    initDebugClock('?horalocal=20.5');
+    expect(new Date(serverNow()).getHours()).toBe(20);
+    expect(luaDeSangueEm(serverNow())).toBe(true);
+    setClockOffset(0);
+    initDebugClock('?lua=1');
+    expect(luaDeSangueEm(serverNow())).toBe(true);
+    initDebugClock('?lua=0');
+    expect(luaDeSangueEm(serverNow())).toBe(false);
+    setClockOffset(0);
+    initDebugClock('?horalocal=17.99&hora=14'); // o pulo da hora do mundo não atravessa as 18h
     expect(dayPhase(serverNow())).toBe('tarde');
-    expect(bloodMoonAt(serverNow())).toBe(false);
+    expect(luaDeSangueEm(serverNow())).toBe(false);
+    setClockOffset(0);
+    initDebugClock('?horalocal=18.01&hora=3');
+    expect(luaDeSangueEm(serverNow())).toBe(true);
+    expect(dayPhase(serverNow())).toBe('madrugada');
     initDebugClock('?clima=tempestade');
     expect(ambienteAt(serverNow(), 'olinda').clima).toBe('tempestade');
   });

@@ -1,0 +1,37 @@
+/* Encontros (mapas com rota): banner de entrada estilo Cosmic Invasion + objetivo + dica. */
+.xp-encban { position: absolute; left: 0; top: 30%; z-index: 6; pointer-events: none; display: flex; flex-direction: column; gap: 2px;
+  padding: 10px 48px 12px 28px; background: linear-gradient(100deg, #ffd23f 0 8px, #170b1c 8px 12px, #2a1240 12px 82%, transparent 82%);
+  transform: translateX(-110%) skewX(-12deg); opacity: 0; transition: transform .22s cubic-bezier(.2, .9, .3, 1.2), opacity .2s }
+.xp-encban.on { transform: translateX(0) skewX(-12deg); opacity: 1 }
+.xp-encban small { font-family: var(--f-display, sans-serif); font-size: clamp(11px, 1.3vw, 16px); letter-spacing: .14em; color: #ffd23f; text-shadow: 2px 2px 0 #000 }
+.xp-encban b { font-family: var(--f-display, sans-serif); font-weight: 400; font-size: clamp(20px, 3.4vw, 44px); line-height: 1; color: #fff; text-transform: uppercase;
+  text-shadow: 3px 0 0 #000, -3px 0 0 #000, 0 3px 0 #000, 0 -3px 0 #000, 4px 4px 0 #000; white-space: nowrap }
+.xp-encban.fail { background: linear-gradient(100deg, #ff3b4e 0 8px, #170b1c 8px 12px, #3a0c18 12px 82%, transparent 82%) }
+.xp-encban.fail small { color: #ff8a96 }
+.xp-encban.go { background: linear-gradient(100deg, #6dff8a 0 8px, #170b1c 8px 12px, #12301e 12px 82%, transparent 82%) }
+.xp-encban.go small { color: #6dff8a }
+
+.xp-obj { position: absolute; left: 50%; top: 9px; transform: translateX(-50%); z-index: 5; pointer-events: none; display: none; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center;
+  max-width: min(46%, 520px); padding: 5px 12px; background: rgba(23, 11, 28, .82); border: 2px solid #07020d; box-shadow: inset 0 0 0 1px #5a3e8a, 3px 3px 0 #07020d;
+  font-size: clamp(11px, 1.15vw, 15px); color: #fff; text-shadow: 1px 1px 0 #000 }
+.xp-obj.on { display: flex }
+/* HUD de console (cartões do time no topo, z 8): o objetivo desce pra baixo da fileira de cartões e fica estreito o
+   bastante pra não encostar no HUD do recruta (direita, top 96px) */
+.xp-stage.ch-on .xp-obj { top: 128px; max-width: min(36%, 460px) }
+.xp-obj .t { font-weight: 700 }
+.xp-obj .tm { font-style: normal; font-weight: 700; color: #ffd23f; min-width: 2.2em; text-align: right }
+.xp-obj .tm:empty, .xp-obj .x:empty { display: none }
+.xp-obj .bar { display: none; flex-basis: 100%; height: 7px; border: 2px solid #07020d; background: #12040a }
+.xp-obj.tem-bar .bar { display: block }
+.xp-obj .bar i { display: block; height: 100%; width: 0; transition: width .1s linear }
+.xp-obj .x { flex-basis: 100%; text-align: center; font-size: .85em; color: #c8b8e8 }
+.xp-obj.alerta { animation: xpObjAlerta .5s steps(2) infinite }
+@keyframes xpObjAlerta { 50% { box-shadow: inset 0 0 0 2px #ff3b4e, 3px 3px 0 #07020d } }
+
+.xp-encdica { position: absolute; left: 50%; bottom: 18%; transform: translateX(-50%); z-index: 5; pointer-events: none; display: none; max-width: 70%;
+  padding: 5px 12px; background: rgba(23, 11, 28, .88); border: 2px solid #ffd23f; color: #fff4c0; font-size: clamp(11px, 1.2vw, 15px); text-align: center; text-shadow: 1px 1px 0 #000 }
+.xp-encdica.on { display: block }
+
+@media (max-width: 640px) {
+  .xp-obj, .xp-stage.ch-on .xp-obj { max-width: 70%; top: auto; bottom: 6px }
+}

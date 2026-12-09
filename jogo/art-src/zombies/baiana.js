@@ -701,7 +701,7 @@ const BAIANA=(function(){
     if(P.smear>=0.5&&P.cz>=0.5) parts.push({noShade:true, smear:true, noRim:true, draw:(c,u)=>drawSmear(c,u,M,sk,P)});
     parts.push({draw:(c,u)=>drawArmUpper(c,u,M,sk,P,true)}, {draw:(c,u)=>drawForearm(c,u,M,sk,P,true,form)});
     if(P.dpour>=0.5) parts.push({noShade:true, smear:true, noRim:true, draw:(c,u)=>drawPour(c,u,M,sk,P)});
-    const cv=compose({FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]}); if(step>=4) heavyOutline(cv);
+    const cv=compose({view:P,FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]}); if(step>=4) heavyOutline(cv);
     const sc=q=>({x:q.x*K,y:q.y*K}); cv._eye=sc(sk.H(8.8,-10)); cv._mouth=sc(sk.H(10,-2)); cv._hand=sc(sk.wrF); cv._head=sc(sk.H(2,-14)); cv._handB=sc(sk.wrB); cv._tray=sc(sk.TL(19,-6));
     cache.set(key,cv); if(cache.size>900) cache.delete(cache.keys().next().value);
     return cv;

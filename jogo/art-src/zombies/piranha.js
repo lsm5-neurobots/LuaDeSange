@@ -407,7 +407,7 @@ const PIRANHA=(function(){
       parts.push({noRim:true, noShade:true, draw:(c,u)=>{ const p=mkPen(c,u); drawRipple(c,p,M,f,P,true); p.id(); drawSplash(p,M,f,P); }});
     });
     if(P.smear>=0.5) parts.push({noShade:true, smear:true, noRim:true, draw:(c,u)=>{ const p=mkPen(c,u); p.id(); drawSmear(p,M,P,fish); }});
-    const cv=compose({FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]});
+    const cv=compose({view:P,FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]});
     const lead=fish.find(f=>f.k===0)||fish[0], t=place(lead,P), L=(x,y)=>{ const a=t.ang, ca=Math.cos(a), sa=Math.sin(a), lx=x*t.sx, ly=y*t.sy; return {x:(t.cx+lx*ca-ly*sa)*K, y:(t.cy+lx*sa+ly*ca)*K}; };
     cv._eye=L(10.6,-5.6); cv._mouth=L(16,1); cv._hand=L(17,2); cv._head=L(8,-6); cv._fish=fish.length;
     cache.set(key,cv); if(cache.size>900) cache.delete(cache.keys().next().value);

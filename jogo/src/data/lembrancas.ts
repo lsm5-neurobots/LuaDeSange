@@ -1,8 +1,8 @@
 // Lembranças dos mapas: 3 objetos por mapa que lembram um ponto turístico. Cada um sai de uma missão do mapa
-// (feita numa expedição, online ou no loop offline) e dá um bônus pequeno e permanente ao squad. Ficam na prateleira do abrigo.
+// (feita numa expedição) e dá um bônus pequeno e permanente ao squad.
 import type { ZombieId } from './zombies';
 
-export type BonusKey = 'vida' | 'dano' | 'esquiva' | 'loot' | 'cura' | 'chaves';
+export type BonusKey = 'vida' | 'dano' | 'esquiva' | 'loot' | 'cura' | 'dica';
 
 /** Missão da lembrança. `chefeSemKit` e `vencerLua` valem numa expedição só; `vitorias` e `abates` acumulam. */
 export type LembrancaCond =
@@ -32,7 +32,7 @@ export const LEMBRANCAS: LembrancaDef[] = [
   { id: 'lb_azulejo', mapa: 'olinda', nome: 'Azulejo do Alto da Sé', origem: 'Casarios e igrejas do Alto da Sé', missao: 'Vença Olinda 3 vezes.', cond: { k: 'vitorias', n: 3 }, bonus: { loot: 0.05 } },
   { id: 'lb_sino', mapa: 'olinda', nome: 'Sino do Mosteiro de São Bento', origem: 'Mosteiro de São Bento, Olinda', missao: 'Derrote A Chorona 5 vezes.', cond: { k: 'abates', tipo: 'chorona', n: 5 }, bonus: { cura: 0.08 } },
   // Pelourinho (Salvador)
-  { id: 'lb_fitinha', mapa: 'pelourinho', nome: 'Fitinha do Senhor do Bonfim', origem: 'Igreja do Bonfim, Salvador', missao: 'Vença o Pelourinho numa noite de Lua de Sangue.', cond: { k: 'vencerLua' }, bonus: { chaves: 1 } },
+  { id: 'lb_fitinha', mapa: 'pelourinho', nome: 'Fitinha do Senhor do Bonfim', origem: 'Igreja do Bonfim, Salvador', missao: 'Vença o Pelourinho numa noite de Lua de Sangue.', cond: { k: 'vencerLua' }, bonus: { dica: 1 } },
   { id: 'lb_elevador', mapa: 'pelourinho', nome: 'Miniatura do Elevador Lacerda', origem: 'Liga a Cidade Baixa à Cidade Alta', missao: 'Derrote O Ascensorista sem usar kit de cura.', cond: { k: 'chefeSemKit' }, bonus: { dano: 0.05 } },
   { id: 'lb_berimbau', mapa: 'pelourinho', nome: 'Berimbau de bolso', origem: 'Rodas de capoeira do Terreiro de Jesus', missao: 'Mate 150 Zumbis Percussionistas.', cond: { k: 'abates', tipo: 'percussionista', n: 150 }, bonus: { esquiva: 0.03 } },
   // Ver-o-Peso (Belém)
@@ -53,7 +53,7 @@ const BONUS_TXT: Record<BonusKey, (v: number) => string> = {
   esquiva: (v) => `+${Math.round(v * 100)}% esquiva`,
   loot: (v) => `+${Math.round(v * 100)}% loot`,
   cura: (v) => `+${Math.round(v * 100)}% cura`,
-  chaves: (v) => `+${v} chave grátis por expedição`,
+  dica: (v) => `+${v} passo resolvido sozinho no puzzle do baú`,
 };
 export const bonusTxt = (b: LembrancaDef['bonus']) =>
   (Object.entries(b) as [BonusKey, number][]).map(([k, v]) => BONUS_TXT[k](v)).join(' · ');

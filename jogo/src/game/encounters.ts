@@ -4,10 +4,10 @@
 import { RECRUITS, PETS, NOMES_PET, nomesDe, type RecruitType, type PetType } from '../data/recruits';
 import { ZOMBIES, type ZombieId } from '../data/zombies';
 import { RESOURCES, type ResId } from '../data/resources';
+import { lootMapa } from '../data/balance';
 import { NOTA_INICIAL, type Grade } from '../data/grades';
 import type { MapDef } from '../data/maps';
 import { rng as defaultRng, pick, type Rng } from '../core/rng';
-import { destinoRecruta, tiposComLugar } from './fusion';
 import type { GameState, Recruit, Pet } from './state';
 import type { TeamMember } from '../expedition/types';
 
@@ -78,11 +78,10 @@ export const ENCOUNTER_CHANCE_LUA = 0.55;
 export const PET_SHARE = 0.4;
 
 const hasBoss = (waves: ZombieId[][]) => waves.some((l) => l.some((k) => ZOMBIES[k].boss));
-export { temCama } from './fusion';
 
-/** Tipos de recruta que podem aparecer: todos (repetidos alimentam a fusão), desde que caibam (cama/alojamento/fusão). */
-export const recruitPool = (s: GameState): RecruitType[] => tiposComLugar(s, NOTA_INICIAL);
-/** Pets não ocupam cama: qualquer tipo pode aparecer (repetidos alimentam a fusão). */
+/** Tipos de recruta que podem aparecer: todos (não há limite de vagas). */
+export const recruitPool = (_s: GameState): RecruitType[] => Object.keys(RECRUITS) as RecruitType[];
+/** Qualquer tipo de pet pode aparecer. */
 export const petPool = (_s: GameState): PetType[] => Object.keys(PETS) as PetType[];
 
 /** Áreas onde um encontro pode esperar: a partir da 2ª, antes da última, sem chefe/mini boss. */
@@ -102,7 +101,7 @@ export interface EncounterOdds {
 /**
  * ENC-3 (fonte única): chance de aparecer recruta / pet numa expedição a esse mapa. Mesmas regras de planEncounters:
  * 1ª expedição = recruta garantido; 2ª sem pet = pet garantido; depois ENCOUNTER_CHANCE(_LUA) dividida em
- * pet PET_SHARE / recruta o resto (só recruta se couber no abrigo: cama, Alojamento ou fusão). O encontro aparece mesmo
+ * pet PET_SHARE / recruta o resto. O encontro aparece mesmo
  * com o plano sem "recrutar" (aí o squad recusa sozinho, a não ser que o jogador aceite na hora).
  */
 export function encounterOdds(s: GameState, map: MapDef, o: { lua: boolean }): EncounterOdds {
@@ -133,8 +132,9 @@ export function makeMission(map: MapDef, ids: string[], idx: number, kind: Missi
     return { missao: { tipo: 'cacar', alvo, n: Math.max(2, Math.min(6, Math.round(c * (facil ? 0.5 : 0.7)))) }, ate };
   }
   if (kind === 'coletar') {
-    const its = (Object.entries(map.loot.porArena) as [ResId, number][]).filter(([, v]) => v >= 1).sort((a, b) => b[1] - a[1]).map(([k]) => k);
-    return { missao: { tipo: 'coletar', item: its.length ? pick(its.slice(0, 2), rand) : 'sucata', n: facil ? 2 : 3 }, ate };
+    // junte N fichas na mochila desde que aceitou (≈ 2–3 arenas com vasculhar; escala com o loot do mapa)
+    const base = lootMapa(map.id).porArena.fichas ?? 5;
+    return { missao: { tipo: 'coletar', item: 'fichas', n: Math.round(base * (facil ? 2 : 3.2)) }, ate };
   }
   if (kind === 'vasculhar') return { missao: { tipo: 'vasculhar', n: 2 }, ate };
   return { missao: { tipo: 'bau' }, ate };
@@ -161,7 +161,7 @@ export function planEncounters(s: GameState, map: MapDef, o: PlanOpts): Encounte
   const kinds: MissionKind[] = ['escolta', 'cacar', 'coletar', 'vasculhar', 'bau'];
   const mk: MissionKind = o.forceMissao ?? (facil ? 'cacar' : pick(kinds, rand));
   const { missao, ate } = makeMission(map, ids, idx, mk, rand, facil);
-  const nota = o.forceNota ?? NOTA_INICIAL; // todo recrutamento chega nota E (a nota sobe por fusão no abrigo)
+  const nota = o.forceNota ?? NOTA_INICIAL; // todo recrutamento chega nota E
   const id = 'e' + Math.floor(rand() * 1e9).toString(36);
   if (kind === 'rec') {
     const tipo = rp.length ? pick(rp, rand) : pick(Object.keys(RECRUITS) as RecruitType[], rand);
@@ -173,9 +173,9 @@ export function planEncounters(s: GameState, map: MapDef, o: PlanOpts): Encounte
   return [{ id, kind, petTipo: tipo, variante: '', nome, nota, area: ids[idx], ate, missao }];
 }
 
-/** NOM-2: sorteia um nome da lista evitando repetir quem já está no abrigo (se a lista acabar, repete). */
+/** NOM-2: sorteia um nome da lista evitando repetir quem já está na equipe (se a lista acabar, repete). */
 export function nomeNovo(s: GameState, lista: string[], rand: Rng = defaultRng): string {
-  const usados = new Set([...s.recs, ...(s.alojamento ?? []), ...s.pets].map((x) => x.nome));
+  const usados = new Set([...s.recs, ...s.pets].map((x) => x.nome));
   const livres = lista.filter((n) => !usados.has(n));
   return pick(livres.length ? livres : lista, rand);
 }
@@ -253,7 +253,7 @@ export function missionText(m: Mission, areaNome?: string): string {
   switch (m.tipo) {
     case 'escolta': return areaNome ? `Proteja até o fim de ${areaNome}` : 'Proteja até o fim da área';
     case 'cacar': return `Derrote ${m.n} ${m.n > 1 ? plural(ZOMBIES[m.alvo].nome) : ZOMBIES[m.alvo].nome}`;
-    case 'coletar': return `Traga ${m.n} de ${RESOURCES[m.item].nome.toLowerCase()}`;
+    case 'coletar': return `Junte ${m.n} ${m.item === 'fichas' ? 'fichas' : RESOURCES[m.item].nome.toLowerCase()}`;
     case 'vasculhar': return `Vasculhe ${m.n} contêineres`;
     case 'bau': return 'Abra o baú da área';
   }
@@ -288,7 +288,7 @@ function pedido(m: Mission, areaNome: string): string {
   switch (m.tipo) {
     case 'escolta': return `Me leva inteiro até o fim de ${areaNome}? Se eu chegar vivo, tô dentro do abrigo!`;
     case 'cacar': return `Antes, derruba ${m.n} ${plural(ZOMBIES[m.alvo].nome)} pra mim. Esses bichos comeram meu juízo!`;
-    case 'coletar': return `Tô zerado de ${RESOURCES[m.item].nome.toLowerCase()}. Junta ${m.n} aí na mochila que eu vou com vocês.`;
+    case 'coletar': return `Tô liso, sem uma ficha pro orelhão. Junta ${m.n} fichas aí na mochila que eu vou com vocês.`;
     case 'vasculhar': return `Vasculha ${m.n} cantos por aqui comigo? Tem coisa boa escondida, visse.`;
     case 'bau': return 'Tem um baú mais na frente. Abre ele que eu topo ir pro abrigo.';
   }
@@ -354,25 +354,19 @@ export function outcomeLine(p: EncounterPlan, ok: boolean): Fala {
 }
 
 // ---------------- recompensa ----------------
-export interface EncounterReward {
-  recrutas: Recruit[]; pets: Pet[]; semCama: RecruitType | null; ok: number; falhou: number;
-  /** recrutas que entraram no Alojamento de espera (sem cama) */
-  alojados: Recruit[];
-}
+export interface EncounterReward { recrutas: Recruit[]; pets: Pet[]; ok: number; falhou: number }
 
-/** Aplica os encontros resolvidos: recrutado = cama, ou Alojamento de espera (CAM-2/3), ou sem lugar; pet sempre entra. */
+/** Aplica os encontros resolvidos: recruta e pet recrutados sempre entram na equipe (sem limite de vagas). */
 export function applyEncounters(s: GameState, outs: EncounterOutcome[], now = Date.now()): EncounterReward {
-  const rw: EncounterReward = { recrutas: [], pets: [], semCama: null, ok: 0, falhou: 0, alojados: [] };
+  const rw: EncounterReward = { recrutas: [], pets: [], ok: 0, falhou: 0 };
   outs.forEach((o, i) => {
     if (o.recusada) return;
     if (!o.ok) { rw.falhou++; return; }
     rw.ok++;
     const p = o.plan;
     if (p.kind === 'rec' && p.recTipo) {
-      const dest = destinoRecruta(s, p.recTipo, p.nota);
-      if (!dest) { rw.semCama = p.recTipo; return; }
       const r: Recruit = { id: 'r' + now.toString(36) + i, tipo: p.recTipo, skin: p.skin ?? RECRUITS[p.recTipo].skins[0], nome: p.nome, lv: 1, xp: 0, nota: p.nota };
-      if (dest === 'cama') s.recs.push(r); else { (s.alojamento ??= []).push(r); rw.alojados.push(r); }
+      s.recs.push(r);
       rw.recrutas.push(r);
     } else if (p.kind === 'pet' && p.petTipo) {
       const pt: Pet = { id: 'p' + now.toString(36) + i, tipo: p.petTipo, variante: p.variante ?? '', nome: p.nome, nota: p.nota };

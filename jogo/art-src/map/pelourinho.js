@@ -1574,3 +1574,88 @@ const TINT={manha:'rgba(255,214,190,.05)',tarde:'rgba(255,184,96,.08)',anoitecer
 const MODES=Object.keys(SKYP);
 return {TINT,MODES,setLight,light:()=>LIGHT,build,mid,midTiles,drawMid,idle:ms=>{ engineIdle=true; return idle(ms); },warm,drawFG,FGI,drawSky,drawLights,AREAS,AID,WINDOWS,LAMPS,BULBS,BEACONS,W,H,BASE,WORLD,OUT,RS,TILE};
 })();
+
+/* =====================================================================
+   GIMMICK 'pelourinho_trio' — props de encontro (GIMART, art-src/shared/gimart.js)
+   pe_trio: trio elétrico desgovernado (sem motorista) indo pra DIREITA — paredão de caixas pulsando, treliça de luzes
+   coloridas trocando a cada quadro, fitinhas balançando, farol aceso, fumaça do escapamento (4 quadros). Âncora no chão (meio).
+   pe_caixa: caixa de som caída / chutada rolando (4 quadros = uma volta; quadro 0 = parada). Âncora no chão.
+   pe_caixaQuebra: caixa espatifando — painéis, cone, faíscas e notas musicais (5 quadros). Âncora no chão.
+   ===================================================================== */
+const GIM_PELOURINHO=(function(){
+  const LUZ=['#ff4a5a','#ffd23f','#3ad0d0','#e83a8a','#7af07a','#5a8aff'];
+  const CX={hi:'#8a8296',lt:'#5e566e',b:'#3a3446',dk:'#26202e',dd:'#16121c'};
+  function cone(L,A,pts,r,ol){ // alto-falante: moldura, cone, sombra, calota
+    A.push(L('#5e566e',P=>pts.forEach(([x,y])=>P.circle(x,y,r+2.4)),ol?{}:{ol:false}),L('#1e1a24',P=>pts.forEach(([x,y])=>P.circle(x,y,r)),{ol:false}),L('#3e3650',P=>pts.forEach(([x,y])=>P.circle(x-r*.15,y-r*.15,r*.72)),{ol:false}),
+      L('#26202e',P=>pts.forEach(([x,y])=>P.circle(x+r*.08,y+r*.08,r*.42)),{ol:false}),L('#8a8296',P=>pts.forEach(([x,y])=>P.circle(x-r*.12,y-r*.12,r*.2)),{ol:false})); }
+  return {
+  N:{pe_trio:4, pe_caixa:4, pe_caixaQuebra:5},
+  K:{
+    pe_trio(fi,o,T){ const {L,tones,puffs,SMOKE,DUST,rng}=T, W=540,H=310,gy=296, A=[], R=rng(3+fi);
+      const Y=v=>gy-v, beat=fi%2===0, cab=tones(o.cor2||'#f2f0e8'), car=tones(o.cor||'#ffd23f'), az=tones('#3a6ad0'), vd=tones('#2a8a5a');
+      // fachos de luz da treliça (atrás de tudo, aditivos no desenho final pela transparência)
+      for(let k=0;k<6;k++){ const x=70+k*58, c=LUZ[(k+fi)%6], sw=(k%2?1:-1)*(fi%2?16:-16); A.push(L(c,P=>P.poly([[x-3,Y(222)],[x+3,Y(222)],[x+sw+30,Y(130)],[x+sw-30,Y(130)]]),{ol:false,a:.28})); }
+      // fumaça do escapamento
+      A.push(...puffs([{x:404-fi*6,y:Y(186)-fi*4,r:10+fi},{x:392-fi*9,y:Y(204)-fi*5,r:8+fi},{x:380-fi*11,y:Y(220)-fi*6,r:6+fi}],SMOKE,{a:.85}));
+      // rodas
+      const wh=[70,122,300,352,452];
+      A.push(L('#1e1a24',P=>wh.forEach(x=>P.circle(x,Y(18),19))),L('#2e2a38',P=>wh.forEach(x=>P.circle(x-1,Y(19),15)),{ol:false}),L('#a8a0b0',P=>wh.forEach(x=>P.circle(x,Y(18),8)),{ol:false}),L('#5e566e',P=>wh.forEach(x=>{ const a=fi*Math.PI/4; P.taper(x-Math.cos(a)*7,Y(18)-Math.sin(a)*7,x+Math.cos(a)*7,Y(18)+Math.sin(a)*7,2,2); }),{ol:false}));
+      // chassi
+      A.push(L(CX.dk,P=>P.rect(28,Y(44),468,16)),L(CX.lt,P=>P.rect(30,Y(44),464,2.4),{ol:false}));
+      // carroceria: paredão pintado
+      A.push(L(car.b,P=>P.rect(28,Y(136),372,96)),L(car.lt,P=>P.rect(30,Y(134),368,10),{ol:false}),L(car.dk,P=>P.rect(30,Y(52),368,10),{ol:false}),L(az.b,P=>P.rect(28,Y(122),372,6),{ol:false}),L(vd.b,P=>P.rect(28,Y(60),372,6),{ol:false}));
+      // caixas do paredão (2 fileiras × 8), pulsando
+      const cols=[]; for(let x=56;x<=380;x+=46) cols.push(x);
+      A.push(L(CX.b,P=>cols.forEach(x=>{ P.rect(x-21,Y(116),42,34); P.rect(x-21,Y(80),42,26); })),L(CX.lt,P=>cols.forEach(x=>{ P.rect(x-20,Y(116),40,2); P.rect(x-20,Y(80),40,2); }),{ol:false}));
+      cone(L,A,cols.map(x=>[x,Y(99)]),beat?13:11,false); cone(L,A,cols.map(x=>[x,Y(67)]),beat?9:10.4,false);
+      if(beat) A.push(L('#ffffff',P=>cols.forEach((x,k)=>{ if(k%2===0){ P.g.beginPath(); P.g.lineWidth=1.4; P.g.arc(x,Y(99),18,-2.4,-.7); P.g.stroke(); } }),{ol:false,a:.7}));
+      // convés + guarda-corpo + bandeirinhas
+      A.push(L(CX.dk,P=>P.rect(24,Y(144),380,9)),L(CX.hi,P=>P.rect(26,Y(144),376,2),{ol:false}));
+      A.push(L('#c8c0cc',P=>{ P.rect(24,Y(168),380,3); for(let x=28;x<404;x+=24) P.rect(x,Y(168),2.4,24); }));
+      LUZ.forEach((c,k)=>A.push(L(c,P=>{ for(let x=30+k*12;x<398;x+=72) P.poly([[x,Y(165)],[x+10,Y(165)],[x+5,Y(155)]]); },{ol:false})));
+      // torres de caixas no convés
+      [[44,90],[330,60]].forEach(([x0,w])=>{ A.push(L(CX.b,P=>P.rect(x0,Y(222),w,78)),L(CX.lt,P=>P.rect(x0+1,Y(222),w-2,2),{ol:false})); });
+      cone(L,A,[[66,Y(200)],[110,Y(200)],[66,Y(164)],[110,Y(164)],[350,Y(200)],[372,Y(170)]].map(([x,y])=>[x,y]),beat?12:10,false);
+      // treliça + refletores
+      A.push(L('#8a8296',P=>{ P.rect(36,Y(234),370,6); [40,222,400].forEach(x=>P.rect(x-2,Y(234),5,90)); for(let x=44;x<400;x+=14) P.taper(x,Y(234),x+7,Y(228),1.2,1.2); }),L('#d8d0dc',P=>P.rect(38,Y(234),366,1.6),{ol:false}));
+      for(let k=0;k<6;k++){ const x=70+k*58, c=LUZ[(k+fi)%6]; A.push(L('#26202e',P=>P.rect(x-6,Y(228),12,10)),L(c,P=>P.ell(x,Y(217),5,2.4),{ol:false}),L('#ffffff',P=>P.rect(x-2,Y(218),3,1.2),{ol:false})); }
+      // fitinhas do Bonfim balançando
+      LUZ.forEach((c,k)=>A.push(L(c,P=>{ const x=50+k*60, sw=Math.sin(fi*1.6+k)*5; P.taper(x,Y(228),x+sw-4,Y(196),2,1.4); P.taper(x+20,Y(228),x+20-sw-6,Y(204),2,1.4); },{ol:false})));
+      // cabine (frente à direita)
+      const cb=[[400,Y(36)],[400,Y(130)],[452,Y(134)],[478,Y(98)],[498,Y(92)],[500,Y(36)]];
+      A.push(L(cab.b,P=>P.poly(cb)),L(cab.lt,P=>P.poly([[402,Y(126)],[450,Y(130)],[452,Y(124)],[402,Y(120)]]),{ol:false}),L(cab.dk,P=>P.rect(402,Y(56),96,18),{ol:false}),L('#e83a3a',P=>P.rect(402,Y(80),96,5),{ol:false}),L('#3a6ad0',P=>P.rect(402,Y(74),96,3),{ol:false}));
+      A.push(L('#3e5a8a',P=>{ P.poly([[456,Y(126)],[474,Y(100)],[456,Y(100)]]); P.rect(410,Y(122),38,24); }),L('#8ab8e0',P=>{ P.poly([[416,Y(122)],[422,Y(122)],[414,Y(98)],[410,Y(98)]]); P.poly([[460,Y(122)],[463,Y(120)],[458,Y(102)]]); },{ol:false}),L('#1e2a44',P=>{ P.taper(430,Y(116),440,Y(104),1,1); P.taper(440,Y(104),446,Y(110),1,1); },{ol:false})); // vidro trincado, cabine vazia
+      A.push(L(CX.dk,P=>P.rect(490,Y(86),12,34)),L('#8a8296',P=>{ for(let y=84;y>54;y-=6) P.rect(491,Y(y),10,2); },{ol:false}));
+      A.push(L('#ffe9a0',P=>P.rect(492,Y(52),10,8)),L('#ffffff',P=>P.rect(494,Y(51),4,3),{ol:false}),L('#fff2b0',P=>P.poly([[502,Y(52)],[540,Y(66)],[540,Y(30)],[502,Y(44)]]),{ol:false,a:.35}));
+      A.push(L('#5e566e',P=>{ P.rect(394,Y(206),7,74); }),L('#8a8296',P=>P.rect(394,Y(206),2,74),{ol:false})); // escapamento
+      // faíscas do chassi raspando no chão + poeira + confete pra trás
+      A.push(L('#ffe14a',P=>{ for(let k=0;k<5;k++) P.rect(470-k*9-R()*6,Y(10)-R()*8,3,1.4); },{ol:false}),L('#ffffff',P=>P.star4(478,Y(12),5,4,1),{ol:false}));
+      A.push(...puffs([{x:40-fi*4,y:gy-6,r:12},{x:18-fi*6,y:gy-8,r:9},{x:290-fi*3,y:gy-5,r:8},{x:110-fi*4,y:gy-5,r:8}],DUST,{a:.85}));
+      LUZ.forEach((c,k)=>A.push(L(c,P=>{ for(let j=0;j<4;j++) P.rect(14+((j*37+k*19+fi*11)%120),Y(150)+((j*23+k*13+fi*17)%110),3,1.6); },{ol:false})));
+      // linhas de velocidade
+      A.push(L('#ffffff',P=>{ for(let k=0;k<5;k++){ const y=Y(40+k*44+(fi%2)*8); P.taper(0,y,22+(k%2)*14,y,.6,2); } },{ol:false,a:.7}));
+      return {W,H,ax:270,ay:gy,ground:true,ol:'#170b1c',L:A}; },
+
+    pe_caixa(fi,o,T){ const {L,rot,puffs,DUST}=T, W=80,H=80,cx=40,cy=44,gy=70, A=[], R=d=>rot(cx,cy,fi*Math.PI/2,d);
+      if(fi) A.push(...puffs([{x:cx+28,y:gy-4,r:6},{x:cx+38,y:gy-5,r:4}],DUST,{a:.85}));
+      A.push(L(CX.dk,R(P=>P.poly([[-22,-18],[-14,-26],[30,-26],[22,-18]]))),L(CX.lt,R(P=>P.poly([[-20,-19],[-14,-24],[28,-24],[22,-19]])),{ol:false}));
+      A.push(L(CX.dd,R(P=>P.poly([[22,-18],[30,-26],[30,14],[22,22]]))));
+      A.push(L(CX.b,R(P=>P.rect(-22,-18,44,40))),L(CX.lt,R(P=>P.rect(-21,-17,42,2)),{ol:false}),L(CX.dk,R(P=>P.rect(-21,18,42,3)),{ol:false}));
+      A.push(L('#a8a0b0',R(P=>{ [[-22,-18],[18,-18],[-22,18],[18,18]].forEach(([x,y])=>P.rect(x,y,4,4)); }),{ol:false}));
+      A.push(L('#5e566e',R(P=>{ P.circle(0,6,12.4); P.circle(0,-11,5); })),L('#1e1a24',R(P=>{ P.circle(0,6,10); P.circle(0,-11,3.4); }),{ol:false}),L('#3e3650',R(P=>P.circle(-1.4,4.6,7)),{ol:false}),L('#8a8296',R(P=>{ P.circle(-1,5,2.4); P.circle(-.6,-11.6,1.2); }),{ol:false}));
+      A.push(L('#ff4a5a',R(P=>P.taper(-16,-26,-8,-34,2,1.4))),L('#ffd23f',R(P=>P.taper(-12,-26,-2,-32,2,1.4))),L('#3ad0d0',R(P=>P.taper(-8,-26,2,-30,1.6,1.2))));
+      return {W,H,ax:cx,ay:gy,ground:true,ol:'#170b1c',L:A}; },
+
+    pe_caixaQuebra(fi,o,T){ const {L,puffs,DUST,rng}=T, W=140,H=130,cx=70,gy=120, A=[], t=fi+1, Rn=rng(19);
+      const pc=[]; for(let j=0;j<8;j++){ const a=-Math.PI*(.08+Rn()*.84), v=10+Rn()*10; pc.push({x:cx+Math.cos(a)*v*t,y:gy-26+Math.sin(a)*v*t+2.8*t*t,r:Rn()*6+t,s:6+Rn()*5}); }
+      if(fi===0) A.push(L('#ffffff',P=>P.star4(cx,gy-26,26,18,3)),L('#fff6c8',P=>P.star4(cx,gy-26,14,10,2),{ol:false}));
+      A.push(L(CX.b,P=>pc.forEach(p=>{ const c=Math.cos(p.r), s=Math.sin(p.r); P.poly([[p.x-c*p.s,p.y-s*p.s],[p.x-s*p.s*.6,p.y+c*p.s*.6],[p.x+c*p.s,p.y+s*p.s],[p.x+s*p.s*.6,p.y-c*p.s*.6]]); })),L(CX.hi,P=>pc.forEach(p=>P.rect(p.x-1.4,p.y-1.4,2.4,1.2)),{ol:false}));
+      const cx2=cx+12*t, cy2=gy-30-10*t+2*t*t; A.push(L('#5e566e',P=>P.circle(cx2,cy2,9)),L('#1e1a24',P=>P.circle(cx2,cy2,7),{ol:false}),L('#8a8296',P=>P.circle(cx2-1,cy2-1,2),{ol:false}));
+      A.push(L('#e83a3a',P=>{ P.taper(cx-4,gy-24,cx-14-t*4,gy-34-t*3,1.2,1.2); }),L('#3a6ad0',P=>P.taper(cx+2,gy-24,cx+8+t*3,gy-38-t*2,1.2,1.2)));
+      if(fi<3) A.push(L('#ffe14a',P=>{ for(let k=0;k<6;k++){ const a=k*1.05+fi; P.rect(cx+Math.cos(a)*(8+fi*8),gy-26+Math.sin(a)*(6+fi*6),2.4,1.4); } },{ol:false}));
+      ['#ffd23f','#ff4a5a','#3ad0d0'].forEach((c,k)=>A.push(L(c,P=>P.note(cx-24+k*22+Math.sin(fi+k)*4,gy-46-fi*10-k*6,1.3))));
+      A.push(...puffs([{x:cx-18-fi*3,y:gy-6,r:11-fi*1.6},{x:cx+18+fi*3,y:gy-6,r:11-fi*1.6}],DUST,{a:fi<3?1:.6}));
+      return {W,H,ax:cx,ay:gy,ground:true,ol:'#170b1c',L:A}; },
+  },
+  };
+})();

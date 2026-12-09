@@ -619,7 +619,7 @@ const BUGIO=(function(){
     if(P.wave>=0.5) parts.push({noShade:true, smear:true, noRim:true, draw:(c,u)=>drawWaves(c,u,M,sk,P)});
     if(P.dust>=0.5) parts.push({noShade:true, noRim:true, draw:(c,u)=>drawDust(c,u,M,sk,P)});
     PIX.setK(K*S);
-    let cv; try{ cv=compose({FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]}); } finally { PIX.setK(K); }
+    let cv; try{ cv=compose({view:P,FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]}); } finally { PIX.setK(K); }
     if(step>=4) heavyOutline(cv);
     const sc=q=>({x:q.x*K*S,y:q.y*K*S});
     cv._eye=sc(sk.H(9.4,-11.5)); cv._mouth=sc(sk.H(15,-4)); cv._hand=sc(sk.wrF); cv._head=sc(sk.H(3,-11)); cv._handB=sc(sk.wrB); cv._tail=sc(sk.tail[TN]);

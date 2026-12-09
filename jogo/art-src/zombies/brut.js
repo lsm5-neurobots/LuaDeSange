@@ -83,7 +83,7 @@ const BRUT=(function(){
       Object.assign({lean:50,head:-6,jaw:14,aFs:78,aFe:70,aBs:-48,aBe:-18,run:1},runLeg(3,10)),
       {lean:22,head:-4,jaw:10,aFs:50,aFe:40,aBs:-10,aBe:10,hx:8,lFh:42,lFk:34,lBh:-30,lBk:-44,drop:8,impact:1},
       {lean:24,head:0,jaw:6,aFs:24,aFe:12,aBs:0,aBe:-6,hx:4,lFh:24,lFk:8,lBh:-20,lBk:-18,drop:4}][i]},
-    throw:{nome:'Arremesso de entulho',n:8,rip:1,toss:4,dur:i=>[200,200,220,200,80,160,180,160][i],pose:i=>[
+    throw:{nome:'Arremesso de entulho',n:8,rip:1,toss:4,tele:[2,3],dur:i=>[200,200,220,200,80,160,180,160][i],pose:i=>[
       {lean:62,head:16,jaw:6,aFs:26,aFe:14,aBs:20,aBe:0,drop:20,lFh:32,lFk:2,lBh:-28,lBk:-26},
       {lean:56,head:8,jaw:14,aFs:20,aFe:4,aBs:18,aBe:-4,drop:18,rock:1,impact:1,lFh:32,lFk:2,lBh:-28,lBk:-26},
       {lean:6,head:-10,jaw:10,aFs:-98,aFe:168,aBs:60,aBe:80,rock:1,drop:2,lFh:22,lFk:4,lBh:-22,lBk:-22,hx:-4},
@@ -501,7 +501,11 @@ const BRUT=(function(){
     if(P.impact){ const fx=anim==='death'?sk.T(40,-60).x:lp(sk.wrF,P.aFe,20).x; add({noShade:true,noRim:true,smear:true},p=>drawImpact(p,M,fx)); }
     if(P.clash){ const at=lerp(lp(sk.wrF,P.aFe,26),lp(sk.wrB,P.aBe,26),0.5); add({noShade:true,noRim:true},p=>drawClash(p,M,at)); }
     if(P.dazed>0.5) add({noShade:true,noRim:true},p=>drawStars(p,M,sk,P));
-    const cv=compose({FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:RIM[form]});
+    // telegrafia legível: nos quadros de aviso (warn/tele) o recorte vira brasa e o olho solta um brilho em cruz
+    const A_=ANIMS[anim], tl=!Pov&&A_&&(A_.warn||A_.tele)?(A_.warn||A_.tele).indexOf(fi):-1;
+    if(tl>=0) add({noShade:true,noRim:true,smear:true},p=>{ p.id(); const e=sk.eye, r=tl===0?11:tl%2?7:9; p.F('#ff3a24'); p.poly([[e.x-r,e.y],[e.x,e.y-1.6],[e.x+r,e.y],[e.x,e.y+1.6]]); p.poly([[e.x,e.y-r*0.8],[e.x+1.6,e.y],[e.x,e.y+r*0.8],[e.x-1.6,e.y]]);
+      p.F('#fff4c8'); p.poly([[e.x-r*0.6,e.y],[e.x,e.y-0.8],[e.x+r*0.6,e.y],[e.x,e.y+0.8]]); p.poly([[e.x,e.y-r*0.5],[e.x+0.8,e.y],[e.x,e.y+r*0.5],[e.x-0.8,e.y]]); p.circle(e,1.4); });
+    const cv=compose({view:P,FW:Math.round(FW*K),FH:Math.round(FH*K),GROUND:GROUND*K,parts,M,step,flash:P.flash,rim:tl>=0?'#ff6a3a':RIM[form]});
     if(step>=4 && !P.flash) heavyBase(cv);
     const sc=q=>({x:q.x*K,y:q.y*K}); cv._eye=sc(sk.eye); cv._mouth=sc(sk.mouth); cv._fist=sc(lp(sk.wrF,P.aFe,18)); cv._back=sc(sk.T(-30,-60)); cv._head=sc(sk.H(6,-26));
     cache.set(key,cv); return cv;
